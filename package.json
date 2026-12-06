@@ -1,0 +1,10 @@
+{
+  "name": "jigkit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Keyboard-first converter for the Omarchy shell: units, chemistry and display resolution.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}
