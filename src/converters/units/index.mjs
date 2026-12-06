@@ -42,7 +42,9 @@ export function readUnit(text) {
     const rest = text.slice(prefix.symbol.length);
     for (const unit of UNITS) {
       if (prefixable(unit).includes(rest)) {
-        readings.push({ unit, factor: prefix.factor * unit.toBase, offset: unit.offset ?? 0 });
+        // On m² or m³ the prefix is squared or cubed too: km² = (1000 m)².
+        const factor = prefix.factor ** (unit.power ?? 1) * unit.toBase;
+        readings.push({ unit, factor, offset: unit.offset ?? 0 });
       }
     }
   }

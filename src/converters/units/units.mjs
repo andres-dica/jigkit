@@ -19,6 +19,9 @@
 //               far the scale's zero sits above absolute zero, in the
 //               Unit's own degrees: base = (value + offset) × toBase.
 //               Leave it out for every other Unit; it means 0.
+//   power       Only for squared or cubed symbols (m², m³): 2 or 3. A prefix
+//               gets raised to it, so km² is (1000 m)², not 1000 m².
+//               Leave it out for every other Unit; it means 1.
 //   siPrefixes  true if SI prefixes may be stuck onto the symbols, so "km",
 //               "mm" and "µm" all work without their own entries. A list of
 //               symbols (["Da"]) allows prefixes on just those ones.
@@ -44,7 +47,13 @@ export const DIMENSIONS = {
   mass: { base: "gram" },
   // Kelvin, not Celsius: its zero is absolute zero, so it needs no offset.
   temperature: { base: "kelvin" },
+  area: { base: "square-metre" },
+  volume: { base: "cubic-metre" },
 };
+
+// Exact definitions that several Units below build on (toBase in m³).
+const US_GALLON = 231 * 0.0254 ** 3; // 231 in³ = 3.785411784 L, exact
+const IMPERIAL_GALLON = 0.00454609; // 4.54609 L, exact by UK law (1985)
 
 export const UNITS = [
   {
@@ -330,6 +339,262 @@ export const UNITS = [
     symbols: ["°R", "degR"],
     names: ["rankine", "degree rankine", "degrees rankine"],
     toBase: 5 / 9,
+    siPrefixes: false,
+  },
+
+  // ─── Area ─────────────────────────────────────────────────────────────────
+  // toBase is in m². Each squared symbol has power: 2, so prefixes square
+  // too. Imperial areas are exact: they're squares of exact lengths.
+
+  {
+    id: "square-metre",
+    dimension: "area",
+    // "m2" and "m^2" for keyboards without ², which is most of them.
+    symbols: ["m²", "m2", "m^2"],
+    names: ["square metre", "square metres", "square meter", "square meters", "sq m"],
+    toBase: 1,
+    power: 2,
+    siPrefixes: true, // km², cm², mm²… each squared
+  },
+  {
+    id: "hectare",
+    dimension: "area",
+    // 100 m × 100 m: land and farming.
+    symbols: ["ha"],
+    names: ["hectare", "hectares"],
+    toBase: 10_000,
+    siPrefixes: false,
+  },
+  {
+    id: "square-inch",
+    dimension: "area",
+    symbols: ["in²", "in2", "in^2"],
+    names: ["square inch", "square inches", "sq in"],
+    toBase: 0.0254 ** 2,
+    siPrefixes: false,
+  },
+  {
+    id: "square-foot",
+    dimension: "area",
+    symbols: ["ft²", "ft2", "ft^2", "sqft"],
+    names: ["square foot", "square feet", "sq ft"],
+    toBase: 0.3048 ** 2,
+    siPrefixes: false,
+  },
+  {
+    id: "square-yard",
+    dimension: "area",
+    symbols: ["yd²", "yd2", "yd^2"],
+    names: ["square yard", "square yards", "sq yd"],
+    toBase: 0.9144 ** 2,
+    siPrefixes: false,
+  },
+  {
+    id: "acre",
+    dimension: "area",
+    // 43,560 ft², the international acre (the old US survey acre is gone).
+    symbols: ["ac"],
+    names: ["acre", "acres"],
+    toBase: 43_560 * 0.3048 ** 2,
+    siPrefixes: false,
+  },
+  {
+    id: "square-mile",
+    dimension: "area",
+    symbols: ["mi²", "mi2", "mi^2"],
+    names: ["square mile", "square miles", "sq mi"],
+    toBase: 1609.344 ** 2,
+    siPrefixes: false,
+  },
+
+  // ─── Volume ───────────────────────────────────────────────────────────────
+  // toBase is in m³. US and imperial measures share names (gallon, pint,
+  // fluid ounce): a plain name shows both readings (ADR 0002), and the
+  // "us"/"imp" symbols narrow it to one. The ratios between them are
+  // exact by definition, so they're written as fractions of the gallon.
+
+  {
+    id: "cubic-metre",
+    dimension: "volume",
+    symbols: ["m³", "m3", "m^3"],
+    names: ["cubic metre", "cubic metres", "cubic meter", "cubic meters", "cu m"],
+    toBase: 1,
+    power: 3,
+    siPrefixes: true, // cm³, mm³, dm³… each cubed
+  },
+  {
+    id: "litre",
+    dimension: "volume",
+    // Both cases are official SI symbols; "L" avoids confusion with "1".
+    // The litre is NOT a power Unit: mL is a thousandth of a litre.
+    symbols: ["L", "l"],
+    names: ["litre", "litres", "liter", "liters"],
+    toBase: 0.001,
+    siPrefixes: true, // mL, µL, cL, dL, hL
+  },
+  {
+    id: "cubic-centimetre-cc",
+    dimension: "volume",
+    // Same as cm³ (which already works through prefixes), but medicine and
+    // engines write "cc", so it gets its own symbol.
+    symbols: ["cc"],
+    names: ["cubic centimetre", "cubic centimetres", "cubic centimeter", "cubic centimeters"],
+    toBase: 1e-6,
+    siPrefixes: false,
+  },
+  {
+    id: "cubic-inch",
+    dimension: "volume",
+    symbols: ["in³", "in3", "in^3"],
+    names: ["cubic inch", "cubic inches", "cu in"],
+    toBase: 0.0254 ** 3,
+    siPrefixes: false,
+  },
+  {
+    id: "cubic-foot",
+    dimension: "volume",
+    symbols: ["ft³", "ft3", "ft^3"],
+    names: ["cubic foot", "cubic feet", "cu ft"],
+    toBase: 0.3048 ** 3,
+    siPrefixes: false,
+  },
+  {
+    id: "cubic-yard",
+    dimension: "volume",
+    // Concrete, gravel, mulch.
+    symbols: ["yd³", "yd3", "yd^3"],
+    names: ["cubic yard", "cubic yards", "cu yd"],
+    toBase: 0.9144 ** 3,
+    siPrefixes: false,
+  },
+  {
+    id: "us-gallon",
+    dimension: "volume",
+    symbols: ["usgal"],
+    names: ["us gallon", "us gallons", "us gal", "gallon", "gallons", "gal"],
+    toBase: US_GALLON,
+    siPrefixes: false,
+  },
+  {
+    id: "imperial-gallon",
+    dimension: "volume",
+    symbols: ["impgal"],
+    names: ["imperial gallon", "imperial gallons", "uk gallon", "uk gallons", "imp gal", "gallon", "gallons", "gal"],
+    toBase: IMPERIAL_GALLON,
+    siPrefixes: false,
+  },
+  {
+    id: "us-quart",
+    dimension: "volume",
+    symbols: ["usqt"],
+    names: ["us quart", "us quarts", "us qt", "quart", "quarts", "qt"],
+    toBase: US_GALLON / 4,
+    siPrefixes: false,
+  },
+  {
+    id: "imperial-quart",
+    dimension: "volume",
+    symbols: ["impqt"],
+    names: ["imperial quart", "imperial quarts", "uk quart", "uk quarts", "imp qt", "quart", "quarts", "qt"],
+    toBase: IMPERIAL_GALLON / 4,
+    siPrefixes: false,
+  },
+  {
+    id: "us-pint",
+    dimension: "volume",
+    symbols: ["uspt"],
+    names: ["us pint", "us pints", "us pt", "pint", "pints", "pt"],
+    toBase: US_GALLON / 8,
+    siPrefixes: false,
+  },
+  {
+    id: "imperial-pint",
+    dimension: "volume",
+    // The UK pub pint: 20 imperial fluid ounces, about 20% more than US.
+    symbols: ["imppt"],
+    names: ["imperial pint", "imperial pints", "uk pint", "uk pints", "imp pt", "pint", "pints", "pt"],
+    toBase: IMPERIAL_GALLON / 8,
+    siPrefixes: false,
+  },
+  {
+    id: "us-fluid-ounce",
+    dimension: "volume",
+    // 1/128 US gallon. "oz" is the mass ounce's symbol, but listed as a name
+    // here: `1 oz to mL` can only mean a fluid ounce, `1 oz to g` only mass.
+    symbols: ["usfloz"],
+    names: ["us fluid ounce", "us fluid ounces", "us fl oz", "fluid ounce", "fluid ounces", "fl oz", "oz"],
+    toBase: US_GALLON / 128,
+    siPrefixes: false,
+  },
+  {
+    id: "imperial-fluid-ounce",
+    dimension: "volume",
+    // 1/160 imperial gallon: slightly SMALLER than the US fluid ounce, even
+    // though the imperial gallon and pint are bigger.
+    symbols: ["impfloz"],
+    names: ["imperial fluid ounce", "imperial fluid ounces", "uk fluid ounce", "uk fluid ounces", "imp fl oz", "fluid ounce", "fluid ounces", "fl oz", "oz"],
+    toBase: IMPERIAL_GALLON / 160,
+    siPrefixes: false,
+  },
+  {
+    id: "us-cup",
+    dimension: "volume",
+    // The US customary cup: 8 US fl oz. (Nutrition labels use a 240 mL
+    // "legal cup"; not included, to keep "cup" to two readings.)
+    symbols: ["uscup"],
+    names: ["us cup", "us cups", "cup", "cups"],
+    toBase: US_GALLON / 16,
+    siPrefixes: false,
+  },
+  {
+    id: "metric-cup",
+    dimension: "volume",
+    // 250 mL: Australia, New Zealand, Canada, South Africa.
+    symbols: ["metriccup"],
+    names: ["metric cup", "metric cups", "cup", "cups"],
+    toBase: 0.00025,
+    siPrefixes: false,
+  },
+  {
+    id: "us-tablespoon",
+    dimension: "volume",
+    symbols: ["ustbsp"],
+    names: ["us tablespoon", "us tablespoons", "us tbsp", "tablespoon", "tablespoons", "tbsp"],
+    toBase: US_GALLON / 256,
+    siPrefixes: false,
+  },
+  {
+    id: "metric-tablespoon",
+    dimension: "volume",
+    // 15 mL. (Australia's tablespoon is 20 mL: not included.)
+    symbols: ["metrictbsp"],
+    names: ["metric tablespoon", "metric tablespoons", "metric tbsp", "tablespoon", "tablespoons", "tbsp"],
+    toBase: 15e-6,
+    siPrefixes: false,
+  },
+  {
+    id: "us-teaspoon",
+    dimension: "volume",
+    symbols: ["ustsp"],
+    names: ["us teaspoon", "us teaspoons", "us tsp", "teaspoon", "teaspoons", "tsp"],
+    toBase: US_GALLON / 768,
+    siPrefixes: false,
+  },
+  {
+    id: "metric-teaspoon",
+    dimension: "volume",
+    symbols: ["metrictsp"],
+    names: ["metric teaspoon", "metric teaspoons", "metric tsp", "teaspoon", "teaspoons", "tsp"],
+    toBase: 5e-6,
+    siPrefixes: false,
+  },
+  {
+    id: "oil-barrel",
+    dimension: "volume",
+    // 42 US gallons: oil and gas. (Beer and other barrels differ.)
+    symbols: ["bbl"],
+    names: ["barrel", "barrels", "oil barrel", "oil barrels"],
+    toBase: 42 * US_GALLON,
     siPrefixes: false,
   },
 ];
