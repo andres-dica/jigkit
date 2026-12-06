@@ -11,7 +11,7 @@ import { prefixable } from "../src/converters/units/index.mjs";
 for (const unit of UNITS) {
   test(`Unit "${unit.id}" is complete`, () => {
     assert.ok(unit.dimension in DIMENSIONS, `dimension "${unit.dimension}" is not one of DIMENSIONS`);
-    assert.ok(Array.isArray(unit.symbols) && unit.symbols.length > 0, "symbols needs at least one symbol, e.g. [\"m\"]");
+    assert.ok(Array.isArray(unit.symbols), "symbols must be a list (it may be empty, e.g. a pinch has no symbol)");
     assert.ok(Array.isArray(unit.names) && unit.names.length > 0, "names needs at least one spelled-out name");
     assert.ok(Number.isFinite(unit.toBase) && unit.toBase > 0, "toBase must be a positive number");
     assert.ok(unit.power === undefined || [2, 3].includes(unit.power), "power, if given, must be 2 (area) or 3 (volume)");

@@ -9,7 +9,8 @@
 //   dimension   Which Dimension it belongs to: a key of DIMENSIONS below.
 //               Only Units of the same Dimension convert into each other.
 //   symbols     What people type, matched EXACTLY (case matters: "m" is metre,
-//               "M" is not). Example: ["m"].
+//               "M" is not). Example: ["m"]. May be empty ([]) for Units
+//               that only have names, like a pinch.
 //   names       Spelled-out names, matched ignoring case. Include plurals and
 //               spelling variants. Example: ["metre", "meter", "metres", ...].
 //   toBase      How many of the Dimension's base Unit one of this Unit is.
@@ -143,6 +144,17 @@ export const UNITS = [
   // ─── Science lengths ──────────────────────────────────────────────────────
 
   {
+    id: "micron",
+    dimension: "length",
+    // The old name for the micrometre, still everywhere in machining,
+    // filters and optics. Symbol-free: "µm" and "um" already work through
+    // SI prefixes, and "µ" alone is too ambiguous.
+    symbols: [],
+    names: ["micron", "microns"],
+    toBase: 1e-6,
+    siPrefixes: false,
+  },
+  {
     id: "angstrom",
     dimension: "length",
     // Atomic radii, bond lengths, X-ray wavelengths: 0.1 nm.
@@ -260,6 +272,16 @@ export const UNITS = [
     symbols: ["ct"],
     names: ["carat", "carats"],
     toBase: 0.2,
+    siPrefixes: false,
+  },
+  {
+    id: "stick-of-butter-mass",
+    dimension: "mass",
+    // A US stick of butter weighs 4 oz (113.4 g). The volume reading (8 tbsp)
+    // shares the name; the target Unit decides which one applies.
+    symbols: [],
+    names: ["stick of butter", "sticks of butter", "stick", "sticks"],
+    toBase: 453.59237 / 4,
     siPrefixes: false,
   },
   {
@@ -595,6 +617,133 @@ export const UNITS = [
     symbols: ["bbl"],
     names: ["barrel", "barrels", "oil barrel", "oil barrels"],
     toBase: 42 * US_GALLON,
+    siPrefixes: false,
+  },
+
+  // ─── More cooking ─────────────────────────────────────────────────────────
+  // Cups, spoons and gills differ by country, so a plain "cup" shows every
+  // reading (ADR 0002). Pinch, dash, smidgen and drop aren't official
+  // anywhere: the values below are the common measuring-spoon conventions.
+
+  {
+    id: "us-legal-cup",
+    dimension: "volume",
+    // 240 mL: the cup on US nutrition labels (FDA), not the cooking cup.
+    symbols: [],
+    names: ["legal cup", "legal cups", "us legal cup", "us legal cups", "cup", "cups"],
+    toBase: 0.00024,
+    siPrefixes: false,
+  },
+  {
+    id: "imperial-cup",
+    dimension: "volume",
+    // Half an imperial pint (10 imp fl oz, ~284 mL): older British recipes.
+    symbols: [],
+    names: ["imperial cup", "imperial cups", "uk cup", "uk cups", "cup", "cups"],
+    toBase: IMPERIAL_GALLON / 16,
+    siPrefixes: false,
+  },
+  {
+    id: "japanese-cup",
+    dimension: "volume",
+    // 200 mL: Japanese recipes and measuring cups.
+    symbols: [],
+    names: ["japanese cup", "japanese cups", "cup", "cups"],
+    toBase: 0.0002,
+    siPrefixes: false,
+  },
+  {
+    id: "rice-cup",
+    dimension: "volume",
+    // The gō, the cup that comes with rice cookers: 2401/13310 L (~180 mL),
+    // from the traditional Japanese shakkanhō system. Not called "cup" on
+    // its own, so it doesn't crowd every cup Query.
+    symbols: ["gō"],
+    names: ["rice cup", "rice cups", "go"],
+    toBase: 2401 / 13310 / 1000,
+    siPrefixes: false,
+  },
+  {
+    id: "australian-tablespoon",
+    dimension: "volume",
+    // 20 mL (4 metric teaspoons), not 15 like the rest of the metric world.
+    symbols: [],
+    names: ["australian tablespoon", "australian tablespoons", "au tbsp", "tablespoon", "tablespoons", "tbsp"],
+    toBase: 20e-6,
+    siPrefixes: false,
+  },
+  {
+    id: "dessert-spoon",
+    dimension: "volume",
+    // 10 mL: UK, Ireland, Australia, New Zealand.
+    symbols: ["dsp"],
+    names: ["dessert spoon", "dessert spoons", "dessertspoon", "dessertspoons"],
+    toBase: 10e-6,
+    siPrefixes: false,
+  },
+  {
+    id: "us-gill",
+    dimension: "volume",
+    // Half a US cup, 4 US fl oz. Rare today, but in old recipes.
+    symbols: [],
+    names: ["us gill", "us gills", "gill", "gills"],
+    toBase: US_GALLON / 32,
+    siPrefixes: false,
+  },
+  {
+    id: "imperial-gill",
+    dimension: "volume",
+    // A quarter imperial pint, 5 imp fl oz.
+    symbols: [],
+    names: ["imperial gill", "imperial gills", "uk gill", "uk gills", "gill", "gills"],
+    toBase: IMPERIAL_GALLON / 32,
+    siPrefixes: false,
+  },
+  {
+    id: "dash",
+    dimension: "volume",
+    // 1/8 US teaspoon, by measuring-spoon convention.
+    symbols: [],
+    names: ["dash", "dashes"],
+    toBase: US_GALLON / 768 / 8,
+    siPrefixes: false,
+  },
+  {
+    id: "pinch",
+    dimension: "volume",
+    // 1/16 US teaspoon, by measuring-spoon convention.
+    symbols: [],
+    names: ["pinch", "pinches"],
+    toBase: US_GALLON / 768 / 16,
+    siPrefixes: false,
+  },
+  {
+    id: "smidgen",
+    dimension: "volume",
+    // 1/32 US teaspoon, by measuring-spoon convention.
+    symbols: [],
+    names: ["smidgen", "smidgens", "smidge", "smidges"],
+    toBase: US_GALLON / 768 / 32,
+    siPrefixes: false,
+  },
+  {
+    id: "drop",
+    dimension: "volume",
+    // 0.05 mL (20 drops per mL): the metric medical convention. Real drops
+    // vary with the liquid and the dropper. "gtt" is the pharmacy symbol.
+    symbols: ["gtt"],
+    names: ["drop", "drops"],
+    toBase: 0.05e-6,
+    siPrefixes: false,
+  },
+  {
+    id: "stick-of-butter-volume",
+    dimension: "volume",
+    // Half a US cup, 8 US tablespoons. The mass reading (4 oz) shares the
+    // name; the target Unit decides which one applies.
+    symbols: [],
+    names: ["stick of butter", "sticks of butter", "stick", "sticks"],
+    toBase: US_GALLON / 32,
     siPrefixes: false,
   },
 ];
