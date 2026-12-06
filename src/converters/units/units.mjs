@@ -39,17 +39,126 @@ export const UNITS = [
   {
     id: "metre",
     dimension: "length",
-    symbols: [/* TODO */],
-    names: [/* TODO */],
-    toBase: undefined, // TODO
-    siPrefixes: undefined, // TODO: true or false
+    // Only the official SI symbol. "mm", "km", "µm" come from SI prefixes,
+    // so they need no entries of their own.
+    symbols: ["m"],
+    // Both spellings: "metre" (SI/British) and "meter" (US), plus plurals.
+    names: ["metre", "metres", "meter", "meters"],
+    // The metre is the base Unit of length, so one metre is 1 metre.
+    toBase: 1,
+    // SI Units take SI prefixes: this one flag gives km, cm, mm, µm, nm…
+    siPrefixes: true,
   },
   {
     id: "inch",
     dimension: "length",
-    symbols: [/* TODO */],
-    names: [/* TODO */],
-    toBase: undefined, // TODO
-    siPrefixes: undefined, // TODO: true or false
+    // "in" is what people type. Not '"' yet: on its own it's ambiguous
+    // (inches? seconds of arc?) and belongs to feet-inches like 5'6" later.
+    symbols: ["in"],
+    names: ["inch", "inches"],
+    // Exact by definition since the 1959 international yard and pound
+    // agreement: 1 yard = 0.9144 m, so 1 inch = 0.9144 / 36 = 0.0254 m.
+    // Not a measurement, not rounded: conversions to mm are exact.
+    toBase: 0.0254,
+    // No: the inch isn't an SI Unit, and prefixes would create nonsense or
+    // clashes. "min" would read as milli-inch and steal minutes; "nin",
+    // "kin" are nobody's units. Real "thou"/"mil" (0.001 in) gets its own
+    // entry later.
+    siPrefixes: false,
+  },
+
+  // ─── More length ──────────────────────────────────────────────────────────
+  // Every imperial/US length below is EXACT by the same 1959 agreement:
+  // 1 yard = 0.9144 m, and the rest follow from 1 yd = 3 ft = 36 in.
+
+  {
+    id: "thou",
+    dimension: "length",
+    // 1/1000 inch: wire gauges, coatings, machining tolerances.
+    // "mil" also means a milliradian (angle) and the Scandinavian mil
+    // (10 km); when those arrive, ADR 0002 says show every reading.
+    symbols: ["thou", "mil"],
+    names: ["thou", "thous", "mils"],
+    toBase: 0.0000254, // 0.0254 m / 1000
+    siPrefixes: false,
+  },
+  {
+    id: "foot",
+    dimension: "length",
+    // Not "'" yet: it belongs to feet-inches like 5'6", coming later.
+    symbols: ["ft"],
+    // The plural is irregular, so "feet" must be listed or `3 feet` fails.
+    names: ["foot", "feet"],
+    toBase: 0.3048, // 12 × 0.0254 m
+    siPrefixes: false,
+  },
+  {
+    id: "yard",
+    dimension: "length",
+    symbols: ["yd"],
+    names: ["yard", "yards"],
+    toBase: 0.9144, // the defining value: 3 × 0.3048 m
+    siPrefixes: false,
+  },
+  {
+    id: "mile",
+    dimension: "length",
+    // The statute (land) mile. Not the old US survey mile, retired in 2023.
+    symbols: ["mi"],
+    names: ["mile", "miles"],
+    toBase: 1609.344, // 1760 yd × 0.9144 m
+    siPrefixes: false,
+  },
+  {
+    id: "nautical-mile",
+    dimension: "length",
+    // Sea and air navigation. Exact by international agreement (1929).
+    // Not "NM" or "nm": "nm" is the nanometre, and ADR 0002 forbids guessing.
+    symbols: ["nmi"],
+    names: ["nautical mile", "nautical miles"],
+    toBase: 1852,
+    siPrefixes: false,
+  },
+
+  // ─── Science lengths ──────────────────────────────────────────────────────
+
+  {
+    id: "angstrom",
+    dimension: "length",
+    // Atomic radii, bond lengths, X-ray wavelengths: 0.1 nm.
+    symbols: ["Å"],
+    names: ["angstrom", "angstroms", "ångström", "ångströms"],
+    toBase: 1e-10,
+    siPrefixes: false,
+  },
+  {
+    id: "astronomical-unit",
+    dimension: "length",
+    // Roughly Earth–Sun distance, but defined exactly by the IAU in 2012.
+    symbols: ["au", "AU"],
+    names: ["astronomical unit", "astronomical units"],
+    toBase: 149_597_870_700,
+    siPrefixes: false,
+  },
+  {
+    id: "light-year",
+    dimension: "length",
+    // Distance light travels in one Julian year (365.25 days): exact,
+    // because both the speed of light and the Julian year are defined.
+    symbols: ["ly"],
+    names: ["light-year", "light-years", "light year", "light years"],
+    toBase: 9_460_730_472_580_800,
+    siPrefixes: false,
+  },
+  {
+    id: "parsec",
+    dimension: "length",
+    // Defined by the IAU (2015) as 648000/π astronomical units.
+    symbols: ["pc"],
+    names: ["parsec", "parsecs"],
+    toBase: (648_000 / Math.PI) * 149_597_870_700,
+    // Yes, unlike the other non-SI Units: astronomers really write kpc and
+    // Mpc. The data test proves none of these clash with another symbol.
+    siPrefixes: true,
   },
 ];
