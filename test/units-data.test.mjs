@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DIMENSIONS, UNITS } from "../src/converters/units/units.mjs";
 import { SI_PREFIXES } from "../src/converters/units/si-prefixes.mjs";
+import { prefixable } from "../src/converters/units/index.mjs";
 
 for (const unit of UNITS) {
   test(`Unit "${unit.id}" is complete`, () => {
@@ -13,7 +14,11 @@ for (const unit of UNITS) {
     assert.ok(Array.isArray(unit.symbols) && unit.symbols.length > 0, "symbols needs at least one symbol, e.g. [\"m\"]");
     assert.ok(Array.isArray(unit.names) && unit.names.length > 0, "names needs at least one spelled-out name");
     assert.ok(Number.isFinite(unit.toBase) && unit.toBase > 0, "toBase must be a positive number");
-    assert.equal(typeof unit.siPrefixes, "boolean", "siPrefixes must be true or false");
+    const listed = Array.isArray(unit.siPrefixes);
+    assert.ok(typeof unit.siPrefixes === "boolean" || listed, "siPrefixes must be true, false, or a list of symbols");
+    if (listed) {
+      for (const s of unit.siPrefixes) assert.ok(unit.symbols.includes(s), `siPrefixes lists "${s}", which isn't one of its symbols`);
+    }
   });
 }
 
@@ -37,8 +42,8 @@ test("no two Units share a symbol", () => {
 
 test("a prefixed symbol never collides with another Unit's own symbol", () => {
   const own = new Map(UNITS.flatMap((u) => (u.symbols ?? []).map((s) => [s, u.id])));
-  for (const unit of UNITS.filter((u) => u.siPrefixes)) {
-    for (const symbol of unit.symbols) {
+  for (const unit of UNITS) {
+    for (const symbol of prefixable(unit)) {
       for (const prefix of SI_PREFIXES) {
         const made = prefix.symbol + symbol;
         assert.ok(!own.has(made), `${prefix.name}-${unit.id} ("${made}") collides with ${own.get(made)}`);

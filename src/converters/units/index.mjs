@@ -12,6 +12,13 @@ export const id = "units";
 // The number accepts decimals and exponents (1e-3). Arithmetic is out of v1.
 const QUERY = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(\S+)\s+(?:to|in|->|=)\s+(\S+)\s*$/i;
 
+/** The symbols of a Unit that SI prefixes may attach to. */
+export function prefixable(unit) {
+  if (unit.siPrefixes === true) return unit.symbols;
+  if (Array.isArray(unit.siPrefixes)) return unit.siPrefixes;
+  return [];
+}
+
 /**
  * Every reading of a typed unit (ADR 0002: ambiguity shows all readings).
  * @returns {Array<{unit: object, factor: number}>} factor = how many base
@@ -31,7 +38,7 @@ export function readUnit(text) {
     if (!text.startsWith(prefix.symbol)) continue;
     const rest = text.slice(prefix.symbol.length);
     for (const unit of UNITS) {
-      if (unit.siPrefixes && unit.symbols.includes(rest)) {
+      if (prefixable(unit).includes(rest)) {
         readings.push({ unit, factor: prefix.factor * unit.toBase });
       }
     }
@@ -59,7 +66,16 @@ export function answer(query) {
     for (const to of readUnit(toText)) {
       if (from.unit.dimension !== to.unit.dimension) continue;
       const value = clean((amount * from.factor) / to.factor);
-      results.push({ converter: id, value, unit: toText, copy: String(value) });
+      results.push({
+        converter: id,
+        value,
+        unit: toText,
+        copy: String(value),
+        // Which Units this reading used, so ambiguous Queries (`ton`) can
+        // label each Result (ADR 0002).
+        from: from.unit.id,
+        to: to.unit.id,
+      });
     }
   }
   return results;
