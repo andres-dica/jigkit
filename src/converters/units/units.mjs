@@ -55,6 +55,13 @@ export const DIMENSIONS = {
   acceleration: { base: "metre-per-second-squared" },
   force: { base: "newton" },
   pressure: { base: "pascal" },
+  energy: { base: "joule" },
+  power: { base: "watt" },
+  // Torque is measured in N·m, the same physical dimension as energy (J),
+  // but it means something different: a twist, not work done. Keeping them
+  // apart stops "1 N·m to J" from giving a misleading answer.
+  torque: { base: "newton-metre" },
+  density: { base: "kilogram-per-cubic-metre" },
 };
 
 // Exact definitions that several Units below build on (toBase in m³).
@@ -70,6 +77,8 @@ const JULIAN_YEAR = 365.25 * DAY; // astronomy's year, used by the light-year
 const STANDARD_GRAVITY = 9.80665; // m/s², fixed by the CGPM in 1901
 const POUND_FORCE = 0.45359237 * STANDARD_GRAVITY; // N: a pound under standard gravity
 const PSI = POUND_FORCE / 0.0254 ** 2; // Pa: one pound-force per square inch
+// The International Table BTU, exact: defined via the IT calorie (4.1868 J).
+const BTU = 1055.05585262;
 // Conventional mercury density for pressure gauges (kg/m³), by definition.
 const MERCURY = 13_595.1;
 
@@ -1163,6 +1172,270 @@ export const UNITS = [
     symbols: ["kgf/cm2", "kgf/cm²"],
     names: ["kilogram-force per square centimetre", "technical atmosphere", "technical atmospheres"],
     toBase: STANDARD_GRAVITY / 0.01 ** 2,
+    siPrefixes: false,
+  },
+
+  // ─── Energy ───────────────────────────────────────────────────────────────
+  // toBase is in joules.
+
+  {
+    id: "joule",
+    dimension: "energy",
+    symbols: ["J"],
+    names: ["joule", "joules"],
+    toBase: 1,
+    siPrefixes: true, // kJ, MJ, mJ
+  },
+  {
+    id: "calorie",
+    dimension: "energy",
+    // The small (thermochemical) calorie, exactly 4.184 J. With prefixes,
+    // kcal = 4184 J. Shares the name "calorie" with the food Calorie, which
+    // is 1000× bigger: a plain "calorie" shows both (ADR 0002).
+    symbols: ["cal"],
+    names: ["calorie", "calories", "small calorie", "small calories", "gram calorie"],
+    toBase: 4.184,
+    siPrefixes: true,
+  },
+  {
+    id: "food-calorie",
+    dimension: "energy",
+    // The Calorie on food labels: one kilocalorie. Capital C, exact symbol.
+    symbols: ["Cal"],
+    names: ["food calorie", "food calories", "calorie", "calories", "large calorie"],
+    toBase: 4184,
+    siPrefixes: false,
+  },
+  {
+    id: "watt-hour",
+    dimension: "energy",
+    // Electricity bills (kWh) and batteries (Wh, mWh).
+    symbols: ["Wh"],
+    names: ["watt-hour", "watt-hours", "watt hour", "watt hours"],
+    toBase: 3600,
+    siPrefixes: true,
+  },
+  {
+    id: "btu",
+    dimension: "energy",
+    // The International Table BTU: heating, cooling and gas in the US.
+    symbols: ["BTU", "Btu"],
+    names: ["british thermal unit", "british thermal units", "btus"],
+    toBase: BTU,
+    siPrefixes: false,
+  },
+  {
+    id: "electronvolt",
+    dimension: "energy",
+    // Exact since 2019, when the elementary charge was fixed.
+    symbols: ["eV"],
+    names: ["electronvolt", "electronvolts", "electron volt", "electron volts"],
+    toBase: 1.602176634e-19,
+    siPrefixes: true, // meV, keV, MeV, GeV, TeV
+  },
+  {
+    id: "erg",
+    dimension: "energy",
+    // The CGS energy: 1 dyn·cm.
+    symbols: ["erg"],
+    names: ["ergs"],
+    toBase: 1e-7,
+    siPrefixes: false,
+  },
+  {
+    id: "foot-pound-force",
+    dimension: "energy",
+    // Work: a pound-force through one foot. "ft-lb" also names the torque
+    // Unit; the target decides which one you meant.
+    symbols: ["ft·lbf", "ft-lbf", "ftlbf"],
+    names: ["foot-pound", "foot-pounds", "foot pound", "foot pounds", "ft-lb", "ft·lb", "ft lb"],
+    toBase: POUND_FORCE * 0.3048,
+    siPrefixes: false,
+  },
+
+  // ─── Power ────────────────────────────────────────────────────────────────
+  // toBase is in watts. "hp" has three meanings, all shown (ADR 0002).
+
+  {
+    id: "watt",
+    dimension: "power",
+    symbols: ["W"],
+    names: ["watt", "watts"],
+    toBase: 1,
+    siPrefixes: true, // mW, kW, MW, GW
+  },
+  {
+    id: "mechanical-horsepower",
+    dimension: "power",
+    // 550 ft·lbf/s, exact: US and UK engines.
+    symbols: [],
+    names: ["mechanical horsepower", "imperial horsepower", "horsepower", "hp"],
+    toBase: 550 * 0.3048 * POUND_FORCE,
+    siPrefixes: false,
+  },
+  {
+    id: "metric-horsepower",
+    dimension: "power",
+    // 75 kgf·m/s, exact: European car specs (PS in German, CV in French,
+    // Spanish and Italian).
+    symbols: ["PS", "CV"],
+    names: ["metric horsepower", "horsepower", "hp"],
+    toBase: 75 * STANDARD_GRAVITY,
+    siPrefixes: false,
+  },
+  {
+    id: "electrical-horsepower",
+    dimension: "power",
+    // Exactly 746 W: electric motor ratings.
+    symbols: [],
+    names: ["electrical horsepower", "electric horsepower", "horsepower", "hp"],
+    toBase: 746,
+    siPrefixes: false,
+  },
+  {
+    id: "btu-per-hour",
+    dimension: "power",
+    // Air conditioners and furnaces.
+    symbols: ["BTU/h", "Btu/h", "BTU/hr", "Btu/hr", "BTUH"],
+    names: ["btu per hour", "btus per hour"],
+    toBase: BTU / 3600,
+    siPrefixes: false,
+  },
+  {
+    id: "ton-of-refrigeration",
+    dimension: "power",
+    // 12,000 BTU/h: the heat to melt a short ton of ice in a day. Shares
+    // "ton" with the mass tons; `1 ton to W` can only mean this one.
+    symbols: ["TR"],
+    names: ["ton of refrigeration", "tons of refrigeration", "refrigeration ton", "refrigeration tons", "ton", "tons"],
+    toBase: (12_000 * BTU) / 3600,
+    siPrefixes: false,
+  },
+
+  // ─── Torque ───────────────────────────────────────────────────────────────
+  // toBase is in N·m. Fasteners, motors, servos and steppers.
+
+  {
+    id: "newton-metre",
+    dimension: "torque",
+    symbols: ["N·m", "Nm", "N-m", "N*m", "N m"],
+    names: ["newton-metre", "newton-metres", "newton-meter", "newton-meters", "newton metre", "newton meter"],
+    toBase: 1,
+    siPrefixes: true, // kN·m, mN·m (small motors)
+  },
+  {
+    id: "pound-force-foot",
+    dimension: "torque",
+    // Car wheel nuts and engine specs in the US.
+    symbols: ["lbf·ft", "lbf-ft", "lbf ft", "lb·ft", "lb-ft"],
+    names: ["pound-foot", "pound-feet", "pound foot", "pound feet", "ft-lb", "ft·lb", "ft lb"],
+    toBase: POUND_FORCE * 0.3048,
+    siPrefixes: false,
+  },
+  {
+    id: "pound-force-inch",
+    dimension: "torque",
+    // Smaller fasteners and torque screwdrivers.
+    symbols: ["lbf·in", "lbf-in", "in-lb", "in·lbf", "in-lbf", "lb-in"],
+    names: ["pound-inch", "pound-inches", "inch-pound", "inch-pounds", "inch pound", "inch pounds"],
+    toBase: POUND_FORCE * 0.0254,
+    siPrefixes: false,
+  },
+  {
+    id: "ounce-force-inch",
+    dimension: "torque",
+    // Stepper and servo specs.
+    symbols: ["ozf·in", "oz-in", "oz·in", "ozin"],
+    names: ["ounce-inch", "ounce-inches", "ounce inch", "ounce inches"],
+    toBase: (POUND_FORCE / 16) * 0.0254,
+    siPrefixes: false,
+  },
+  {
+    id: "kilogram-force-centimetre",
+    dimension: "torque",
+    // Hobby servo specs ("kg·cm").
+    symbols: ["kgf·cm", "kgf-cm", "kg-cm", "kg·cm", "kgcm"],
+    names: ["kilogram-force centimetre", "kilogram-force centimeter", "kilogram centimetre", "kilogram centimeter"],
+    toBase: STANDARD_GRAVITY * 0.01,
+    siPrefixes: false,
+  },
+  {
+    id: "kilogram-force-metre",
+    dimension: "torque",
+    symbols: ["kgf·m", "kgf-m", "kg-m", "kg·m", "kgm"],
+    names: ["kilogram-force metre", "kilogram-force meter", "kilogram metre", "kilogram meter"],
+    toBase: STANDARD_GRAVITY,
+    siPrefixes: false,
+  },
+
+  // ─── Density ──────────────────────────────────────────────────────────────
+  // toBase is in kg/m³.
+
+  {
+    id: "kilogram-per-cubic-metre",
+    dimension: "density",
+    symbols: ["kg/m³", "kg/m3", "kg/m^3"],
+    names: ["kilogram per cubic metre", "kilograms per cubic metre", "kilogram per cubic meter", "kilograms per cubic meter"],
+    toBase: 1,
+    siPrefixes: false,
+  },
+  {
+    id: "gram-per-cubic-centimetre",
+    dimension: "density",
+    // Materials tables. g/mL and g/cc are the same thing.
+    symbols: ["g/cm³", "g/cm3", "g/cm^3", "g/cc", "g/mL", "g/ml"],
+    names: ["gram per cubic centimetre", "grams per cubic centimetre", "gram per cubic centimeter", "grams per cubic centimeter", "gram per millilitre", "grams per millilitre"],
+    toBase: 1000,
+    siPrefixes: false,
+  },
+  {
+    id: "kilogram-per-litre",
+    dimension: "density",
+    symbols: ["kg/L", "kg/l"],
+    names: ["kilogram per litre", "kilograms per litre", "kilogram per liter", "kilograms per liter"],
+    toBase: 1000,
+    siPrefixes: false,
+  },
+  {
+    id: "gram-per-litre",
+    dimension: "density",
+    // Solutions and concentrations; numerically equal to kg/m³.
+    symbols: ["g/L", "g/l"],
+    names: ["gram per litre", "grams per litre", "gram per liter", "grams per liter"],
+    toBase: 1,
+    siPrefixes: false,
+  },
+  {
+    id: "pound-per-cubic-foot",
+    dimension: "density",
+    symbols: ["lb/ft³", "lb/ft3", "lb/ft^3", "pcf"],
+    names: ["pound per cubic foot", "pounds per cubic foot"],
+    toBase: 0.45359237 / 0.3048 ** 3,
+    siPrefixes: false,
+  },
+  {
+    id: "pound-per-cubic-inch",
+    dimension: "density",
+    symbols: ["lb/in³", "lb/in3", "lb/in^3"],
+    names: ["pound per cubic inch", "pounds per cubic inch"],
+    toBase: 0.45359237 / 0.0254 ** 3,
+    siPrefixes: false,
+  },
+  {
+    id: "pound-per-us-gallon",
+    dimension: "density",
+    // Fluids and coatings in the US. "lb/gal" shows both gallons.
+    symbols: ["lb/usgal"],
+    names: ["pound per us gallon", "pounds per us gallon", "lb/gal", "ppg"],
+    toBase: 0.45359237 / US_GALLON,
+    siPrefixes: false,
+  },
+  {
+    id: "pound-per-imperial-gallon",
+    dimension: "density",
+    symbols: ["lb/impgal"],
+    names: ["pound per imperial gallon", "pounds per imperial gallon", "lb/gal"],
+    toBase: 0.45359237 / IMPERIAL_GALLON,
     siPrefixes: false,
   },
 ];
