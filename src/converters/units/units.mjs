@@ -63,6 +63,7 @@ export const DIMENSIONS = {
   torque: { base: "newton-metre" },
   density: { base: "kilogram-per-cubic-metre" },
   angle: { base: "radian" },
+  frequency: { base: "hertz" },
 };
 
 // Exact definitions that several Units below build on (toBase in m³).
@@ -1520,6 +1521,75 @@ export const UNITS = [
     symbols: [],
     names: ["nato mil", "nato mils", "mil", "mils"],
     toBase: (2 * Math.PI) / 6400,
+    siPrefixes: false,
+  },
+
+  // ─── Frequency ────────────────────────────────────────────────────────────
+  // toBase is in hertz (cycles per second). Rotation speeds live here too,
+  // with one cycle = one full turn = 2π rad, so rpm ↔ rad/s works for
+  // motors and spindles. (Physicists keep angular velocity separate; for a
+  // converter, joining them is what people actually need.)
+
+  {
+    id: "hertz",
+    dimension: "frequency",
+    symbols: ["Hz", "1/s", "s⁻¹", "s^-1"],
+    names: ["hertz", "cycles per second", "cps"],
+    toBase: 1,
+    siPrefixes: ["Hz"], // kHz, MHz, GHz, mHz (not "k1/s")
+  },
+  {
+    id: "revolution-per-minute",
+    dimension: "frequency",
+    // Motors, spindles, fans, drills.
+    symbols: ["rpm", "RPM", "rev/min", "r/min"],
+    names: ["revolution per minute", "revolutions per minute", "revs per minute"],
+    toBase: 1 / 60,
+    siPrefixes: false,
+  },
+  {
+    id: "revolution-per-second",
+    dimension: "frequency",
+    symbols: ["rps", "rev/s"],
+    names: ["revolution per second", "revolutions per second"],
+    toBase: 1,
+    siPrefixes: false,
+  },
+  {
+    id: "radian-per-second",
+    dimension: "frequency",
+    // Angular velocity: 2π rad/s is one turn per second.
+    symbols: ["rad/s"],
+    names: ["radian per second", "radians per second"],
+    toBase: 1 / (2 * Math.PI),
+    siPrefixes: false,
+  },
+  {
+    id: "degree-per-second",
+    dimension: "frequency",
+    // Gyroscopes and servo speeds: 360 °/s is one turn per second.
+    symbols: ["deg/s", "°/s"],
+    names: ["degree per second", "degrees per second"],
+    toBase: 1 / 360,
+    siPrefixes: false,
+  },
+  {
+    id: "beat-per-minute",
+    dimension: "frequency",
+    // Music tempo and heart rate.
+    symbols: ["bpm", "BPM"],
+    names: ["beat per minute", "beats per minute"],
+    toBase: 1 / 60,
+    siPrefixes: false,
+  },
+  {
+    id: "frame-per-second",
+    dimension: "frequency",
+    // Video and displays. "fps" is the foot per second's symbol, so here
+    // it's a name: `1 fps to Hz` reads frames, `1 fps to m/s` reads feet.
+    symbols: [],
+    names: ["frame per second", "frames per second", "fps"],
+    toBase: 1,
     siPrefixes: false,
   },
 ];
