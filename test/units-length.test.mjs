@@ -35,8 +35,12 @@ test("nm is the nanometre, never the nautical mile", () => {
   assert.equal(results[0].value, 1e-9);
 });
 
-// Today this is empty only because no mass Units exist yet. When mass
-// arrives, it starts testing the real rule: different Dimensions don't mix.
-test("1 mi to kg gives nothing", () => {
+test("different Dimensions don't mix: 1 mi to kg gives nothing", () => {
   assert.deepEqual(answer("1 mi to kg"), []);
+});
+
+test("multi-word unit names work: `2 nautical miles to km`, `1 light year in au`", () => {
+  assert.equal(answer("2 nautical miles to km")[0]?.value, 3.704);
+  assert.equal(answer("1 short ton to lb")[0]?.value, 2000);
+  assert.ok(answer("1 light year in au")[0]?.value > 63_000);
 });

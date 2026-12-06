@@ -14,6 +14,7 @@ for (const unit of UNITS) {
     assert.ok(Array.isArray(unit.symbols) && unit.symbols.length > 0, "symbols needs at least one symbol, e.g. [\"m\"]");
     assert.ok(Array.isArray(unit.names) && unit.names.length > 0, "names needs at least one spelled-out name");
     assert.ok(Number.isFinite(unit.toBase) && unit.toBase > 0, "toBase must be a positive number");
+    assert.ok(unit.offset === undefined || Number.isFinite(unit.offset), "offset, if given, must be a number");
     const listed = Array.isArray(unit.siPrefixes);
     assert.ok(typeof unit.siPrefixes === "boolean" || listed, "siPrefixes must be true, false, or a list of symbols");
     if (listed) {

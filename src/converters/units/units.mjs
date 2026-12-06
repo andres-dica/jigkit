@@ -15,6 +15,10 @@
 //   toBase      How many of the Dimension's base Unit one of this Unit is.
 //               The base Unit of length is the metre, so the metre's toBase
 //               is 1, and a Unit twice as long as a metre would have 2.
+//   offset      Only for scales whose zero isn't "nothing" (°C, °F). How
+//               far the scale's zero sits above absolute zero, in the
+//               Unit's own degrees: base = (value + offset) × toBase.
+//               Leave it out for every other Unit; it means 0.
 //   siPrefixes  true if SI prefixes may be stuck onto the symbols, so "km",
 //               "mm" and "µm" all work without their own entries. A list of
 //               symbols (["Da"]) allows prefixes on just those ones.
@@ -38,6 +42,8 @@ export const DIMENSIONS = {
   // GRAM (we write mg, not µkg). So the gram is our base here: which Unit
   // is "base" only changes the toBase numbers, never a conversion's result.
   mass: { base: "gram" },
+  // Kelvin, not Celsius: its zero is absolute zero, so it needs no offset.
+  temperature: { base: "kelvin" },
 };
 
 export const UNITS = [
@@ -277,5 +283,53 @@ export const UNITS = [
     // Only on "Da": kDa and MDa are everyday in biochemistry. Prefixes on
     // "u" would make "au" an atto-dalton and steal the astronomical unit.
     siPrefixes: ["Da"],
+  },
+
+  // ─── Temperature ──────────────────────────────────────────────────────────
+  // A temperature can be a Temperature level ("it's 10 °C") or a Temperature
+  // difference ("heated by 10 °C"). Levels use the offset, differences don't;
+  // the Converter shows both (ADR 0002). °C → °F level is ×9/5 + 32, but a
+  // difference is just ×9/5: Δ10 °C = Δ18 °F.
+
+  {
+    id: "kelvin",
+    dimension: "temperature",
+    // No degree sign: it's "kelvin", not "degrees kelvin" (since 1967).
+    symbols: ["K"],
+    names: ["kelvin", "kelvins"],
+    toBase: 1,
+    // Yes: mK and µK are everyday in cryogenics and physics labs.
+    siPrefixes: true,
+  },
+  {
+    id: "celsius",
+    dimension: "temperature",
+    // Bare "C" is left out on purpose: it's also the coulomb (charge),
+    // and electrical Units are coming. "℃" is the single-character symbol.
+    symbols: ["°C", "℃", "degC"],
+    names: ["celsius", "degree celsius", "degrees celsius", "centigrade"],
+    toBase: 1, // a Celsius degree is the same size as a kelvin…
+    offset: 273.15, // …but 0 °C sits 273.15 K above absolute zero (exact)
+    siPrefixes: false,
+  },
+  {
+    id: "fahrenheit",
+    dimension: "temperature",
+    // Bare "F" left out too: it's also the farad (capacitance).
+    symbols: ["°F", "℉", "degF"],
+    names: ["fahrenheit", "degree fahrenheit", "degrees fahrenheit"],
+    toBase: 5 / 9, // a Fahrenheit degree is 5/9 of a kelvin
+    offset: 459.67, // 0 °F is 459.67 °F above absolute zero (exact)
+    siPrefixes: false,
+  },
+  {
+    id: "rankine",
+    dimension: "temperature",
+    // Fahrenheit-sized degrees counted from absolute zero, like kelvin is
+    // for Celsius. Still used in US thermodynamics and aerospace.
+    symbols: ["°R", "degR"],
+    names: ["rankine", "degree rankine", "degrees rankine"],
+    toBase: 5 / 9,
+    siPrefixes: false,
   },
 ];

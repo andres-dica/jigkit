@@ -8,9 +8,11 @@ import { SI_PREFIXES } from "./si-prefixes.mjs";
 
 export const id = "units";
 
-// <number> <unit> <connector> <unit>, e.g. "1 in to mm", "2.5km -> m".
-// The number accepts decimals and exponents (1e-3). Arithmetic is out of v1.
-const QUERY = /^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(\S+)\s+(?:to|in|->|=)\s+(\S+)\s*$/i;
+// [Δ|delta] <number> <unit> <connector> <unit>, e.g. "1 in to mm",
+// "2.5km -> m", "Δ10 °C to °F". The number accepts decimals and exponents
+// (1e-3). Units may be several words ("nautical miles"): the first
+// " to " / " in " / " -> " / " = " splits them. Arithmetic is out of v1.
+const QUERY = /^\s*(Δ|delta)?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.+?)\s+(?:to|in|->|=)\s+(.+?)\s*$/i;
 
 /** The symbols of a Unit that SI prefixes may attach to. */
 export function prefixable(unit) {
@@ -21,8 +23,9 @@ export function prefixable(unit) {
 
 /**
  * Every reading of a typed unit (ADR 0002: ambiguity shows all readings).
- * @returns {Array<{unit: object, factor: number}>} factor = how many base
- *          Units one of the typed unit is, prefix included.
+ * @returns {Array<{unit: object, factor: number, offset: number}>}
+ *          factor = how many base Units one of the typed unit is, prefix
+ *          included; offset = the Unit's offset (0 for all but °C, °F…).
  */
 export function readUnit(text) {
   const readings = [];
@@ -30,7 +33,7 @@ export function readUnit(text) {
 
   for (const unit of UNITS) {
     if (unit.symbols.includes(text) || unit.names.some((n) => n.toLowerCase() === lower)) {
-      readings.push({ unit, factor: unit.toBase });
+      readings.push({ unit, factor: unit.toBase, offset: unit.offset ?? 0 });
     }
   }
 
@@ -39,7 +42,7 @@ export function readUnit(text) {
     const rest = text.slice(prefix.symbol.length);
     for (const unit of UNITS) {
       if (prefixable(unit).includes(rest)) {
-        readings.push({ unit, factor: prefix.factor * unit.toBase });
+        readings.push({ unit, factor: prefix.factor * unit.toBase, offset: unit.offset ?? 0 });
       }
     }
   }
@@ -54,28 +57,69 @@ function clean(x) {
   return Number(x.toPrecision(15));
 }
 
+// Offsets make it worse: 491.67 °R → °C subtracts two numbers near 273 and
+// leaves 0.0000000000000568 instead of 0. That error is tiny next to 273,
+// not next to the answer, so we round relative to the largest number the
+// calculation touched, keeping 12 significant digits of it: still far more
+// than the 6 shown on screen.
+function cleanAgainst(x, ...touched) {
+  const scale = Math.max(Math.abs(x), ...touched.map(Math.abs));
+  if (scale === 0 || !Number.isFinite(scale)) return x;
+  const decimals = 11 - Math.floor(Math.log10(scale));
+  const rounded = decimals >= 0
+    ? Math.round(x * 10 ** decimals) / 10 ** decimals
+    : Math.round(x / 10 ** -decimals) * 10 ** -decimals;
+  return clean(rounded) + 0; // + 0 turns -0 into 0
+}
+
+// A Temperature level goes through the offsets: base = (x + offset) × factor.
+// A Temperature difference ignores them, exactly like any other Unit:
+// heating something BY 10 °C adds 10 K, not 283.15 K.
+function convertLevel(amount, from, to) {
+  const shifted = amount + from.offset;
+  const raw = (shifted * from.factor) / to.factor - to.offset;
+  return cleanAgainst(raw, amount, shifted, raw + to.offset);
+}
+function convertDifference(amount, from, to) {
+  return (amount * from.factor) / to.factor;
+}
+
 /** @returns {Array<object>} Results, or [] if this Query isn't for Units. */
 export function answer(query) {
   const match = QUERY.exec(query);
   if (!match) return [];
-  const [, numberText, fromText, toText] = match;
+  const [, delta, numberText, fromText, toText] = match;
   const amount = Number(numberText);
 
   const results = [];
   for (const from of readUnit(fromText)) {
     for (const to of readUnit(toText)) {
       if (from.unit.dimension !== to.unit.dimension) continue;
-      const value = clean((amount * from.factor) / to.factor);
-      results.push({
+      const result = (value, temperature) => ({
         converter: id,
-        value,
+        value: clean(value),
         unit: toText,
-        copy: String(value),
+        copy: String(clean(value)),
         // Which Units this reading used, so ambiguous Queries (`ton`) can
         // label each Result (ADR 0002).
         from: from.unit.id,
         to: to.unit.id,
+        // "level" or "difference" for temperature, absent otherwise.
+        ...(temperature && { temperature }),
       });
+
+      if (from.unit.dimension !== "temperature") {
+        results.push(result(convertDifference(amount, from, to)));
+      } else if (delta) {
+        results.push(result(convertDifference(amount, from, to), "difference"));
+      } else if (from.offset === 0 && to.offset === 0) {
+        // K and °R: level and difference are the same number, so one Result.
+        results.push(result(convertLevel(amount, from, to), "level"));
+      } else {
+        // ADR 0002: both readings, the level first since it's more common.
+        results.push(result(convertLevel(amount, from, to), "level"));
+        results.push(result(convertDifference(amount, from, to), "difference"));
+      }
     }
   }
   return results;
