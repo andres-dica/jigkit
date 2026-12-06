@@ -51,6 +51,10 @@ export const DIMENSIONS = {
   area: { base: "square-metre" },
   volume: { base: "cubic-metre" },
   time: { base: "second" },
+  speed: { base: "metre-per-second" },
+  acceleration: { base: "metre-per-second-squared" },
+  force: { base: "newton" },
+  pressure: { base: "pascal" },
 };
 
 // Exact definitions that several Units below build on (toBase in m³).
@@ -61,6 +65,13 @@ const IMPERIAL_GALLON = 0.00454609; // 4.54609 L, exact by UK law (1985)
 const DAY = 86_400;
 const GREGORIAN_YEAR = 365.2425 * DAY; // average calendar year: 97 leap years per 400
 const JULIAN_YEAR = 365.25 * DAY; // astronomy's year, used by the light-year
+
+// Mechanics constants, all exact by definition.
+const STANDARD_GRAVITY = 9.80665; // m/s², fixed by the CGPM in 1901
+const POUND_FORCE = 0.45359237 * STANDARD_GRAVITY; // N: a pound under standard gravity
+const PSI = POUND_FORCE / 0.0254 ** 2; // Pa: one pound-force per square inch
+// Conventional mercury density for pressure gauges (kg/m³), by definition.
+const MERCURY = 13_595.1;
 
 export const UNITS = [
   {
@@ -861,6 +872,297 @@ export const UNITS = [
     symbols: [],
     names: ["millennium", "millennia", "millenniums"],
     toBase: 1000 * GREGORIAN_YEAR,
+    siPrefixes: false,
+  },
+
+  // ─── Speed ────────────────────────────────────────────────────────────────
+  // toBase is in m/s. Combined symbols like "km/h" are listed as they're
+  // written; general "any length / any time" parsing is arithmetic, which
+  // is out of v1. SI prefixes on "m/s" give km/s, mm/s, cm/s.
+
+  {
+    id: "metre-per-second",
+    dimension: "speed",
+    symbols: ["m/s"],
+    names: ["metre per second", "metres per second", "meter per second", "meters per second"],
+    toBase: 1,
+    siPrefixes: true, // km/s, mm/s, cm/s: the prefix lands on the metre
+  },
+  {
+    id: "kilometre-per-hour",
+    dimension: "speed",
+    symbols: ["km/h", "kph", "kmh", "kmph"],
+    names: ["kilometre per hour", "kilometres per hour", "kilometer per hour", "kilometers per hour"],
+    toBase: 1000 / 3600,
+    siPrefixes: false,
+  },
+  {
+    id: "mile-per-hour",
+    dimension: "speed",
+    symbols: ["mph", "mi/h"],
+    names: ["mile per hour", "miles per hour"],
+    toBase: 1609.344 / 3600,
+    siPrefixes: false,
+  },
+  {
+    id: "foot-per-second",
+    dimension: "speed",
+    // "fps" is also frames per second; when frequency arrives, the target
+    // Unit's Dimension tells them apart.
+    symbols: ["ft/s", "fps"],
+    names: ["foot per second", "feet per second"],
+    toBase: 0.3048,
+    siPrefixes: false,
+  },
+  {
+    id: "knot",
+    dimension: "speed",
+    // One nautical mile per hour: ships and aircraft.
+    symbols: ["kn", "kt", "kts"],
+    names: ["knot", "knots"],
+    toBase: 1852 / 3600,
+    siPrefixes: false,
+  },
+  {
+    id: "millimetre-per-minute",
+    dimension: "speed",
+    // CNC and 3D-printer feed rates.
+    symbols: ["mm/min"],
+    names: ["millimetre per minute", "millimetres per minute", "millimeter per minute", "millimeters per minute"],
+    toBase: 0.001 / 60,
+    siPrefixes: false,
+  },
+  {
+    id: "inch-per-minute",
+    dimension: "speed",
+    // CNC feed rates in imperial shops ("IPM").
+    symbols: ["in/min", "ipm"],
+    names: ["inch per minute", "inches per minute"],
+    toBase: 0.0254 / 60,
+    siPrefixes: false,
+  },
+  {
+    id: "foot-per-minute",
+    dimension: "speed",
+    // Machining surface speed ("SFM") and air flow.
+    symbols: ["ft/min", "fpm", "sfm"],
+    names: ["foot per minute", "feet per minute"],
+    toBase: 0.3048 / 60,
+    siPrefixes: false,
+  },
+  {
+    id: "speed-of-light",
+    dimension: "speed",
+    // Exact: the metre is defined from it. No "c": that's the coulomb soon.
+    symbols: [],
+    names: ["speed of light", "light speed", "lightspeed"],
+    toBase: 299_792_458,
+    siPrefixes: false,
+  },
+
+  // ─── Acceleration ─────────────────────────────────────────────────────────
+  // toBase is in m/s².
+
+  {
+    id: "metre-per-second-squared",
+    dimension: "acceleration",
+    symbols: ["m/s²", "m/s2", "m/s^2"],
+    names: ["metre per second squared", "metres per second squared", "meter per second squared", "meters per second squared"],
+    toBase: 1,
+    siPrefixes: false,
+  },
+  {
+    id: "standard-gravity",
+    dimension: "acceleration",
+    // "g" is the gram's symbol, so here it's a NAME: `1 g to kg` reads the
+    // gram, `1 g to m/s2` reads gravity. The target Unit decides.
+    symbols: ["gₙ", "g0"],
+    names: ["standard gravity", "g-force", "gee", "g"],
+    toBase: STANDARD_GRAVITY,
+    siPrefixes: false,
+  },
+  {
+    id: "foot-per-second-squared",
+    dimension: "acceleration",
+    symbols: ["ft/s²", "ft/s2", "ft/s^2"],
+    names: ["foot per second squared", "feet per second squared"],
+    toBase: 0.3048,
+    siPrefixes: false,
+  },
+  {
+    id: "gal",
+    dimension: "acceleration",
+    // The galileo, 1 cm/s²: geophysics and gravimetry. Capital G, so it
+    // doesn't take the gallon's lowercase "gal".
+    symbols: ["Gal"],
+    names: ["galileo", "galileos"],
+    toBase: 0.01,
+    siPrefixes: false,
+  },
+
+  // ─── Force ────────────────────────────────────────────────────────────────
+  // toBase is in newtons (kg·m/s²). The "-force" Units are a mass under
+  // standard gravity, so they're exact too.
+
+  {
+    id: "newton",
+    dimension: "force",
+    symbols: ["N"],
+    names: ["newton", "newtons"],
+    toBase: 1,
+    siPrefixes: true, // kN, MN, mN, and daN (common for loads in Europe)
+  },
+  {
+    id: "kilogram-force",
+    dimension: "force",
+    symbols: ["kgf", "kp"],
+    names: ["kilogram-force", "kilograms-force", "kilogram force", "kilopond", "kiloponds"],
+    toBase: STANDARD_GRAVITY,
+    siPrefixes: false,
+  },
+  {
+    id: "gram-force",
+    dimension: "force",
+    // Small motors, springs and load cells.
+    symbols: ["gf"],
+    names: ["gram-force", "grams-force", "gram force"],
+    toBase: STANDARD_GRAVITY / 1000,
+    siPrefixes: false,
+  },
+  {
+    id: "pound-force",
+    dimension: "force",
+    symbols: ["lbf"],
+    names: ["pound-force", "pounds-force", "pound force"],
+    toBase: POUND_FORCE,
+    siPrefixes: false,
+  },
+  {
+    id: "ounce-force",
+    dimension: "force",
+    // Servo and hobby-motor specs.
+    symbols: ["ozf"],
+    names: ["ounce-force", "ounces-force", "ounce force"],
+    toBase: POUND_FORCE / 16,
+    siPrefixes: false,
+  },
+  {
+    id: "kip",
+    dimension: "force",
+    // 1000 lbf: structural engineering in the US.
+    symbols: ["kip"],
+    names: ["kip", "kips", "kilopound", "kilopounds"],
+    toBase: 1000 * POUND_FORCE,
+    siPrefixes: false,
+  },
+  {
+    id: "dyne",
+    dimension: "force",
+    // The CGS force: 1 g·cm/s². Older physics and surface tension.
+    symbols: ["dyn"],
+    names: ["dyne", "dynes"],
+    toBase: 1e-5,
+    siPrefixes: false,
+  },
+
+  // ─── Pressure ─────────────────────────────────────────────────────────────
+  // toBase is in pascals (N/m²). Gauge vs absolute (psig, psia, barg) needs
+  // an atmospheric offset, like temperature; it's on the later list.
+
+  {
+    id: "pascal",
+    dimension: "pressure",
+    symbols: ["Pa"],
+    names: ["pascal", "pascals"],
+    toBase: 1,
+    siPrefixes: true, // kPa, MPa, GPa, hPa (weather)
+  },
+  {
+    id: "bar",
+    dimension: "pressure",
+    symbols: ["bar"],
+    names: ["bar", "bars"],
+    toBase: 100_000,
+    siPrefixes: true, // mbar (weather), kbar
+  },
+  {
+    id: "atmosphere",
+    dimension: "pressure",
+    // Standard atmosphere: exact by definition.
+    symbols: ["atm"],
+    names: ["atmosphere", "atmospheres", "standard atmosphere"],
+    toBase: 101_325,
+    siPrefixes: false,
+  },
+  {
+    id: "psi",
+    dimension: "pressure",
+    symbols: ["psi"],
+    names: ["pound per square inch", "pounds per square inch", "lbf/in2", "lbf/in²"],
+    toBase: PSI,
+    siPrefixes: false,
+  },
+  {
+    id: "ksi",
+    dimension: "pressure",
+    // 1000 psi: material strength in US engineering.
+    symbols: ["ksi", "kpsi"],
+    names: ["kilopound per square inch", "kilopounds per square inch"],
+    toBase: 1000 * PSI,
+    siPrefixes: false,
+  },
+  {
+    id: "torr",
+    dimension: "pressure",
+    // Exactly 1/760 atm: vacuum work.
+    symbols: ["Torr", "torr"],
+    names: ["torrs"],
+    toBase: 101_325 / 760,
+    siPrefixes: true, // mTorr, common in vacuum systems
+  },
+  {
+    id: "millimetre-of-mercury",
+    dimension: "pressure",
+    // Conventional: a 1 mm column of mercury at 13595.1 kg/m³ under
+    // standard gravity. Blood pressure. Within 0.000015% of a torr.
+    symbols: ["mmHg"],
+    names: ["millimetre of mercury", "millimetres of mercury", "millimeter of mercury", "millimeters of mercury"],
+    toBase: MERCURY * STANDARD_GRAVITY * 0.001,
+    siPrefixes: false,
+  },
+  {
+    id: "inch-of-mercury",
+    dimension: "pressure",
+    // Weather (US) and aviation altimeters, same conventional column.
+    symbols: ["inHg"],
+    names: ["inch of mercury", "inches of mercury"],
+    toBase: MERCURY * STANDARD_GRAVITY * 0.0254,
+    siPrefixes: false,
+  },
+  {
+    id: "inch-of-water",
+    dimension: "pressure",
+    // Conventional water column (1000 kg/m³): HVAC, fans, manometers.
+    symbols: ["inH2O", "inH₂O", "inWC"],
+    names: ["inch of water", "inches of water", "inch of water column"],
+    toBase: 1000 * STANDARD_GRAVITY * 0.0254,
+    siPrefixes: false,
+  },
+  {
+    id: "millimetre-of-water",
+    dimension: "pressure",
+    symbols: ["mmH2O", "mmH₂O", "mmWC"],
+    names: ["millimetre of water", "millimetres of water", "millimeter of water", "millimeters of water"],
+    toBase: 1000 * STANDARD_GRAVITY * 0.001,
+    siPrefixes: false,
+  },
+  {
+    id: "kilogram-force-per-square-centimetre",
+    dimension: "pressure",
+    // The "technical atmosphere": older gauges, tyres and hydraulics.
+    symbols: ["kgf/cm2", "kgf/cm²"],
+    names: ["kilogram-force per square centimetre", "technical atmosphere", "technical atmospheres"],
+    toBase: STANDARD_GRAVITY / 0.01 ** 2,
     siPrefixes: false,
   },
 ];
