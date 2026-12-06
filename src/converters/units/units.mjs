@@ -62,6 +62,7 @@ export const DIMENSIONS = {
   // apart stops "1 N·m to J" from giving a misleading answer.
   torque: { base: "newton-metre" },
   density: { base: "kilogram-per-cubic-metre" },
+  angle: { base: "radian" },
 };
 
 // Exact definitions that several Units below build on (toBase in m³).
@@ -1436,6 +1437,89 @@ export const UNITS = [
     symbols: ["lb/impgal"],
     names: ["pound per imperial gallon", "pounds per imperial gallon", "lb/gal"],
     toBase: 0.45359237 / IMPERIAL_GALLON,
+    siPrefixes: false,
+  },
+
+  // ─── Angle ────────────────────────────────────────────────────────────────
+  // toBase is in radians. Everything is an exact fraction of a turn (2π);
+  // only π itself is rounded, to the ~16 digits a double can hold.
+  // Slope in % (rise/run) isn't here: it's a tangent, not a ratio, so it
+  // can't be a toBase number. It's on the later list.
+
+  {
+    id: "radian",
+    dimension: "angle",
+    symbols: ["rad"],
+    names: ["radian", "radians"],
+    toBase: 1,
+    siPrefixes: true, // mrad, µrad
+  },
+  {
+    id: "degree",
+    dimension: "angle",
+    // "°" on its own is an angle; "°C" and "°F" are their own symbols.
+    symbols: ["°", "deg"],
+    names: ["degree", "degrees", "degs"],
+    toBase: Math.PI / 180,
+    siPrefixes: false,
+  },
+  {
+    id: "arcminute",
+    dimension: "angle",
+    // 1/60 degree. Uses the prime "′", not the apostrophe "'", which is
+    // kept for feet (5'6"). MOA, "minute of angle", is the same thing.
+    symbols: ["′", "arcmin"],
+    names: ["arcminute", "arcminutes", "arc minute", "arc minutes", "minute of angle", "minutes of angle", "moa"],
+    toBase: Math.PI / 10_800,
+    siPrefixes: false,
+  },
+  {
+    id: "arcsecond",
+    dimension: "angle",
+    // 1/60 arcminute: astronomy and surveying.
+    symbols: ["″", "arcsec"],
+    names: ["arcsecond", "arcseconds", "arc second", "arc seconds"],
+    toBase: Math.PI / 648_000,
+    siPrefixes: false,
+  },
+  {
+    id: "gradian",
+    dimension: "angle",
+    // 1/400 turn, so a right angle is 100: surveying in parts of Europe.
+    symbols: ["grad", "gon"],
+    names: ["gradian", "gradians", "grads", "gons"],
+    toBase: Math.PI / 200,
+    siPrefixes: false,
+  },
+  {
+    id: "turn",
+    dimension: "angle",
+    // A full rotation.
+    symbols: ["tr", "rev"],
+    names: ["turn", "turns", "revolution", "revolutions", "revs", "rotation", "rotations"],
+    toBase: 2 * Math.PI,
+    siPrefixes: false,
+  },
+  {
+    id: "milliradian",
+    dimension: "angle",
+    // Same as mrad (which works through prefixes), listed again because
+    // scopes and ballistics call it "mil". The thou is also "mil" (length),
+    // and so is the NATO mil below: the target decides, and both angular
+    // readings show (ADR 0002).
+    symbols: [],
+    names: ["milliradian", "milliradians", "mil", "mils"],
+    toBase: 0.001,
+    siPrefixes: false,
+  },
+  {
+    id: "nato-mil",
+    dimension: "angle",
+    // 1/6400 turn, close to a milliradian (1/6283) but rounder for
+    // artillery and compasses. (The Warsaw Pact used 1/6000.)
+    symbols: [],
+    names: ["nato mil", "nato mils", "mil", "mils"],
+    toBase: (2 * Math.PI) / 6400,
     siPrefixes: false,
   },
 ];
