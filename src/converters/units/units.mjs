@@ -50,11 +50,17 @@ export const DIMENSIONS = {
   temperature: { base: "kelvin" },
   area: { base: "square-metre" },
   volume: { base: "cubic-metre" },
+  time: { base: "second" },
 };
 
 // Exact definitions that several Units below build on (toBase in m³).
 const US_GALLON = 231 * 0.0254 ** 3; // 231 in³ = 3.785411784 L, exact
 const IMPERIAL_GALLON = 0.00454609; // 4.54609 L, exact by UK law (1985)
+
+// Seconds in a day, and the two lengths of a year (toBase in seconds).
+const DAY = 86_400;
+const GREGORIAN_YEAR = 365.2425 * DAY; // average calendar year: 97 leap years per 400
+const JULIAN_YEAR = 365.25 * DAY; // astronomy's year, used by the light-year
 
 export const UNITS = [
   {
@@ -179,7 +185,7 @@ export const UNITS = [
     // because both the speed of light and the Julian year are defined.
     symbols: ["ly"],
     names: ["light-year", "light-years", "light year", "light years"],
-    toBase: 9_460_730_472_580_800,
+    toBase: 299_792_458 * JULIAN_YEAR, // = 9,460,730,472,580,800 m
     siPrefixes: false,
   },
   {
@@ -744,6 +750,117 @@ export const UNITS = [
     symbols: [],
     names: ["stick of butter", "sticks of butter", "stick", "sticks"],
     toBase: US_GALLON / 32,
+    siPrefixes: false,
+  },
+
+  // ─── Time ─────────────────────────────────────────────────────────────────
+  // toBase is in seconds. Everything up to the week is exact. Months and
+  // years vary on a real calendar, so these are averages; date arithmetic
+  // (Jan 31 + 1 month) belongs to the Dates Converter, not here.
+
+  {
+    id: "second",
+    dimension: "time",
+    symbols: ["s"],
+    names: ["second", "seconds", "sec", "secs"],
+    toBase: 1,
+    siPrefixes: true, // ms, µs, ns, ps, ks…
+  },
+  {
+    id: "minute",
+    dimension: "time",
+    // "min", never "m": that's the metre.
+    symbols: ["min"],
+    names: ["minute", "minutes", "mins"],
+    toBase: 60,
+    siPrefixes: false,
+  },
+  {
+    id: "hour",
+    dimension: "time",
+    symbols: ["h"],
+    names: ["hour", "hours", "hr", "hrs"],
+    toBase: 3600,
+    siPrefixes: false,
+  },
+  {
+    id: "day",
+    dimension: "time",
+    // A plain 86,400 s day. (Leap seconds and DST are calendar matters.)
+    symbols: ["d"],
+    names: ["day", "days"],
+    toBase: DAY,
+    siPrefixes: false,
+  },
+  {
+    id: "week",
+    dimension: "time",
+    symbols: ["wk"],
+    names: ["week", "weeks", "wks"],
+    toBase: 7 * DAY,
+    siPrefixes: false,
+  },
+  {
+    id: "fortnight",
+    dimension: "time",
+    symbols: [],
+    names: ["fortnight", "fortnights"],
+    toBase: 14 * DAY,
+    siPrefixes: false,
+  },
+  {
+    id: "month",
+    dimension: "time",
+    // The AVERAGE month: 1/12 of a Gregorian year, 30.436875 days.
+    symbols: [],
+    names: ["month", "months", "mo", "mos"],
+    toBase: GREGORIAN_YEAR / 12,
+    siPrefixes: false,
+  },
+  {
+    id: "gregorian-year",
+    dimension: "time",
+    // The average calendar year (365.2425 d). Shares "year" with the
+    // Julian year: a plain "year" shows both readings (ADR 0002).
+    symbols: [],
+    names: ["gregorian year", "gregorian years", "calendar year", "calendar years", "year", "years", "yr", "yrs", "y"],
+    toBase: GREGORIAN_YEAR,
+    siPrefixes: false,
+  },
+  {
+    id: "julian-year",
+    dimension: "time",
+    // 365.25 d, the year of science: "a" (annum) is its IUPAC symbol, and
+    // the light-year is defined with it.
+    // No prefixes: geology's ka/Ma would make "ha" a hecto-annum and steal
+    // the hectare.
+    symbols: ["a"],
+    names: ["julian year", "julian years", "annum", "year", "years", "yr", "yrs", "y"],
+    toBase: JULIAN_YEAR,
+    siPrefixes: false,
+  },
+  {
+    id: "decade",
+    dimension: "time",
+    symbols: [],
+    names: ["decade", "decades"],
+    toBase: 10 * GREGORIAN_YEAR,
+    siPrefixes: false,
+  },
+  {
+    id: "century",
+    dimension: "time",
+    symbols: [],
+    names: ["century", "centuries"],
+    toBase: 100 * GREGORIAN_YEAR,
+    siPrefixes: false,
+  },
+  {
+    id: "millennium",
+    dimension: "time",
+    symbols: [],
+    names: ["millennium", "millennia", "millenniums"],
+    toBase: 1000 * GREGORIAN_YEAR,
     siPrefixes: false,
   },
 ];
