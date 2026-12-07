@@ -133,6 +133,9 @@ const MERCURY = 13_595.1;
 // or "binary gigabyte" narrows to binary, "decimal gigabyte" to decimal.
 // Bits are always decimal (networking never used 1024).
 //
+// (No flatMap or other ES2019+ here: the shell's QML engine, Qt 6.12, runs
+// this file too, and test/qml-engine.test.mjs checks it still loads.)
+//
 // That's 6 sizes × bytes and bits × both families × sizes and rates, so
 // the entries are made by the functions below instead of written out.
 // SI prefixes are NOT used for any of them: "mb" would be a millibit, and
@@ -178,7 +181,7 @@ function dataSizes() {
       id: `${name}bit`,
       dimension: "data",
       system: "decimal",
-      symbols: prefixes.flatMap((p) => [`${p}bit`, `${p}b`]),
+      symbols: [].concat(...prefixes.map((p) => [`${p}bit`, `${p}b`])),
       names: plural(`${name}bit`),
       toBase: 1000 ** n / 8,
       siPrefixes: false,
@@ -228,7 +231,7 @@ function dataRates() {
       id: `${name}bit-per-second`,
       dimension: "data-rate",
       system: "decimal",
-      symbols: prefixes.flatMap((p) => [`${p}bit/s`, `${p}b/s`, `${p}bps`]),
+      symbols: [].concat(...prefixes.map((p) => [`${p}bit/s`, `${p}b/s`, `${p}bps`])),
       names: plural(`${name}bit per second`),
       toBase: 1000 ** n,
       siPrefixes: false,

@@ -60,7 +60,8 @@ export function createEngine(converters) {
    */
   function answer(query, options = {}) {
     const scope = readScope(query);
-    if (!scope) return converters.flatMap((converter) => converter.answer(query, options));
+    // concat, not flatMap: the shell's QML engine (Qt 6.12) lacks ES2019.
+    if (!scope) return [].concat(...converters.map((converter) => converter.answer(query, options)));
     // An unknown Scope or an empty Query: nothing to answer. Running it
     // everywhere instead would ignore what the user asked for.
     const converter = byScope.get(scope.name);

@@ -104,8 +104,18 @@ function convertDifference(amount, from, to) {
  *      from its own system: US gal → imperial qt is mixed (US gal → US qt
  *      exists), but GB → GiB isn't (there's no decimal GiB to prefer).
  *   2. the Region's systems first (REGIONS in units.mjs).
- *   3. otherwise units.mjs order; Array.sort keeps it for ties.
+ *   3. otherwise units.mjs order (stableSort keeps it for ties).
  */
+// Array.sort is only guaranteed stable since ES2019, and the shell's QML
+// engine (Qt 6.12) isn't: ties come back shuffled. Ranking leans on ties
+// keeping units.mjs order, so every sort here breaks them by position.
+function stableSort(list, compare) {
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => compare(a.item, b.item) || a.index - b.index)
+    .map(({ item }) => item);
+}
+
 /** Ranks a Unit by the Region: 0 for its first system, 1 for its second… */
 function preferenceIn(region) {
   const preferred = region === undefined ? [] : REGIONS[region];
@@ -125,10 +135,10 @@ function rank(pairs, region) {
   const mixed = ({ from, to }) => (sourcesWithMatch.has(from.unit) && from.unit.system !== to.unit.system ? 1 : 0);
 
   const key = (pair) => [mixed(pair), preference(pair.from.unit), preference(pair.to.unit)];
-  return pairs
-    .map((pair) => ({ pair, key: key(pair) }))
-    .sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2])
-    .map(({ pair }) => pair);
+  return stableSort(
+    pairs.map((pair) => ({ pair, key: key(pair) })),
+    (a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2],
+  ).map(({ pair }) => pair);
 }
 
 /**
@@ -165,7 +175,9 @@ function toResults(pairs, { amount, amountText, fromText, delta, notation, level
       const value = clean(raw);
       const { shown, copy, approximate } = formatNumber(value, notation);
       const fraction = to.unit.id === "inch" ? fractionBracket(value) : null;
-      return {
+      // Built up, not with {...spread}: the shell's QML engine (Qt 6.12)
+      // doesn't support object spread, and it runs this same file.
+      const r = {
         converter: id,
         value,
         unit: label,
@@ -179,14 +191,15 @@ function toResults(pairs, { amount, amountText, fromText, delta, notation, level
           level: temperature === "level",
           shown, notation,
         }),
-        ...(fraction && { fraction }),
         // Which Units this reading used, so ambiguous Queries (`ton`) can
         // label each Result (ADR 0002).
         from: from.unit.id,
         to: to.unit.id,
-        // "level" or "difference" for temperature, absent otherwise.
-        ...(temperature && { temperature }),
       };
+      if (fraction) r.fraction = fraction;
+      // "level" or "difference" for temperature, absent otherwise.
+      if (temperature) r.temperature = temperature;
+      return r;
     };
 
     if (from.unit.dimension !== "temperature") {
@@ -241,11 +254,10 @@ function answerWithoutTarget(query, { notation, region }) {
   const amount = Number(numberText);
 
   const preference = preferenceIn(region);
-  const sources = readUnit(fromText)
-    .filter((from) => COMMON_TARGETS[from.unit.dimension])
-    .map((from, order) => ({ from, order }))
-    .sort((a, b) => preference(a.from.unit) - preference(b.from.unit) || a.order - b.order)
-    .map(({ from }) => from);
+  const sources = stableSort(
+    readUnit(fromText).filter((from) => COMMON_TARGETS[from.unit.dimension]),
+    (a, b) => preference(a.unit) - preference(b.unit),
+  );
   if (sources.length === 0) return [];
 
   // Ambiguous sources share the 8, but each gets at least 3.
@@ -288,7 +300,7 @@ function targetsFor(from, amount, delta, region, quota) {
       list.push({ from, to, label: text, value: value(to) });
     }
     // Temperatures keep their order (°C, K); everything else nearest 1 first.
-    return temperature ? list : list.sort((a, b) => distanceFromOne(a.value) - distanceFromOne(b.value));
+    return temperature ? list : stableSort(list, (a, b) => distanceFromOne(a.value) - distanceFromOne(b.value));
   });
 
   // Temperatures are always readable: −40 °F is as useful as 300 K.
@@ -297,9 +309,8 @@ function targetsFor(from, amount, delta, region, quota) {
 
   if (first.length + second.length === 0) {
     // Nothing readable (`1 ly`): the few nearest, so there's still an answer.
-    return candidates
-      .flat()
-      .sort((a, b) => distanceFromReadable(a.value) - distanceFromReadable(b.value))
+    // [].concat, not .flat(): Qt 6.12's engine lacks it.
+    return stableSort([].concat(...candidates), (a, b) => distanceFromReadable(a.value) - distanceFromReadable(b.value))
       .slice(0, FALLBACK_COUNT);
   }
 
