@@ -7,18 +7,20 @@ import { UNITS, REGIONS, COMMON_TARGETS } from "./units.mjs";
 import { SI_PREFIXES } from "./si-prefixes.mjs";
 import { formatNumber, fractionBracket } from "../../engine/format.mjs";
 import { working } from "./working.mjs";
+import { AMOUNT, parseAmount } from "../../engine/amount.mjs";
 
 export const id = "units";
 export const scopes = ["units", "u"];
 
-// [Δ|delta] <number> <unit> <connector> <unit>, e.g. "1 in to mm",
-// "2.5km -> m", "Δ10 °C to °F". The number accepts decimals and exponents
-// (1e-3). Units may be several words ("nautical miles"): the first
+// [Δ|delta] <amount> <unit> <connector> <unit>, e.g. "1 in to mm",
+// "2.5km -> m", "Δ10 °C to °F", "1 3/8 in to mm". The amount is a decimal
+// (1e-3) or a fraction (3/8, 1-3/8, ⅜): see engine/amount.mjs. Units may
+// be several words ("nautical miles"): the first
 // " to " / " in " / " -> " / " = " splits them. Arithmetic is out of v1.
-const QUERY = /^\s*(Δ|delta)?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.+?)\s+(?:to|in|->|=)\s+(.+?)\s*$/i;
+const QUERY = new RegExp(String.raw`^\s*(Δ|delta)?\s*(${AMOUNT})\s*(.+?)\s+(?:to|in|->|=)\s+(.+?)\s*$`, "i");
 
 // The same without a target: "5 ft", "Δ10 °C". Tried only when QUERY fails.
-const NO_TARGET = /^\s*(Δ|delta)?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.+?)\s*$/i;
+const NO_TARGET = new RegExp(String.raw`^\s*(Δ|delta)?\s*(${AMOUNT})\s*(.+?)\s*$`, "i");
 
 /** The symbols of a Unit that SI prefixes may attach to. */
 export function prefixable(unit) {
@@ -152,7 +154,8 @@ export function answer(query, { notation = "auto", region } = {}) {
   const match = QUERY.exec(query);
   if (!match) return answerWithoutTarget(query, { notation, region });
   const [, delta, numberText, fromText, toText] = match;
-  const amount = Number(numberText);
+  const amount = parseAmount(numberText);
+  if (Number.isNaN(amount)) return [];
 
   const pairs = [];
   for (const from of readUnit(fromText)) {
@@ -254,7 +257,8 @@ function answerWithoutTarget(query, { notation, region }) {
   const match = NO_TARGET.exec(query);
   if (!match) return [];
   const [, delta, numberText, fromText] = match;
-  const amount = Number(numberText);
+  const amount = parseAmount(numberText);
+  if (Number.isNaN(amount)) return [];
 
   const preference = preferenceIn(region);
   const sources = stableSort(

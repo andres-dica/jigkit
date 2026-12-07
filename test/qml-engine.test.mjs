@@ -20,6 +20,7 @@ const QUERIES = [
   ["1 nm to in", { notation: "engineering" }], ["1 m to in", { notation: "scientific" }],
   ["10 mm to in"], ["1 ly"], ["1 gal", { region: "us" }], ["1 L", { region: "uk" }],
   ["u: 1 in to mm"], ["foo: 1 in to mm"], ["1 rpm to rad/s"], ["1 hp"], ["100 kPa"],
+  ["1 3/8 in to mm"], ["1-3/8 in to mm"], ["⅜ in to mm"], ["1/0 in to mm"], ["3/4 us teaspoon"],
 ];
 
 const qml6 = spawnSync("qml6", ["--version"]).error ? null : "qml6";
