@@ -41,18 +41,12 @@
 //               against L/100 km (more mpg = less fuel): true. Then
 //               base = toBase ÷ value. Leave it out for every other Unit.
 //
-// ─── Your turn ──────────────────────────────────────────────────────────────
+// ─── Checking your entry ────────────────────────────────────────────────────
 //
-// Fill in the two entries marked TODO, then run `npm test`.
-// `test/units-data.test.mjs` checks each entry's shape and tells you what's
-// missing; `test/tracer-bullet.test.mjs` passes once both are right.
-//
-// Things worth thinking about while you fill them in:
-//   1. Where does the inch's exact size come from? (Look up the 1959
-//      international yard and pound agreement.) Is it exact or rounded?
-//   2. Should the inch accept SI prefixes? What would "min" mean if it did?
-//   3. Which symbols do people actually type for an inch? Feet-inches like
-//      5'6" come later, so for now only add what works on its own.
+// Run `npm test`. `test/units-data.test.mjs` checks every entry's shape and
+// says exactly what's missing, and catches symbols that clash with another
+// Unit's, including ones made with SI prefixes. Then add a conversion test
+// beside the others in test/ (units-length.test.mjs is a good model).
 
 export const DIMENSIONS = {
   length: { base: "metre" },
