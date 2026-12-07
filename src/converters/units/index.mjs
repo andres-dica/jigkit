@@ -8,6 +8,7 @@ import { SI_PREFIXES } from "./si-prefixes.mjs";
 import { formatNumber, fractionBracket } from "../../engine/format.mjs";
 
 export const id = "units";
+export const scopes = ["units", "u"];
 
 // [Δ|delta] <number> <unit> <connector> <unit>, e.g. "1 in to mm",
 // "2.5km -> m", "Δ10 °C to °F". The number accepts decimals and exponents
