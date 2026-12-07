@@ -6,6 +6,7 @@
 import { UNITS, REGIONS, COMMON_TARGETS } from "./units.mjs";
 import { SI_PREFIXES } from "./si-prefixes.mjs";
 import { formatNumber, fractionBracket } from "../../engine/format.mjs";
+import { working } from "./working.mjs";
 
 export const id = "units";
 export const scopes = ["units", "u"];
@@ -149,11 +150,15 @@ export function answer(query, { notation = "auto", region } = {}) {
       if (from.unit.dimension === to.unit.dimension) pairs.push({ from, to, label: toText });
     }
   }
-  return toResults(rank(pairs, region), amount, Boolean(delta), notation);
+  return toResults(rank(pairs, region), { amount, amountText: numberText, fromText, delta: Boolean(delta), notation });
 }
 
-/** Turns ranked { from, to, label } pairs into Results. */
-function toResults(pairs, amount, delta, notation, { levelOnly = false } = {}) {
+/**
+ * Turns ranked { from, to, label } pairs into Results.
+ * @param {object} q  the Query's parts: amount, amountText (as typed),
+ *   fromText, delta, notation, and levelOnly (no-target temperatures).
+ */
+function toResults(pairs, { amount, amountText, fromText, delta, notation, levelOnly = false }) {
   const results = [];
   for (const { from, to, label } of pairs) {
     const result = (raw, temperature) => {
@@ -169,6 +174,11 @@ function toResults(pairs, amount, delta, notation, { levelOnly = false } = {}) {
         copy, // Enter
         copyWithUnit: `${copy} ${label}`, // Shift+Enter
         copyFull: String(value), // Ctrl+Shift+Enter
+        working: working({
+          from, to, amountText, fromLabel: fromText.trim(), toLabel: label,
+          level: temperature === "level",
+          shown, notation,
+        }),
         ...(fraction && { fraction }),
         // Which Units this reading used, so ambiguous Queries (`ton`) can
         // label each Result (ADR 0002).
@@ -243,7 +253,7 @@ function answerWithoutTarget(query, { notation, region }) {
   const results = [];
   for (const from of sources) {
     const pairs = targetsFor(from, amount, Boolean(delta), region, quota);
-    results.push(...toResults(pairs, amount, Boolean(delta), notation, { levelOnly: true }));
+    results.push(...toResults(pairs, { amount, amountText: numberText, fromText, delta: Boolean(delta), notation, levelOnly: true }));
   }
   return results;
 }

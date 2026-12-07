@@ -13,7 +13,8 @@
 //
 // A Result looks like:
 //   { converter: "units", value: 25.4, unit: "mm", shown: "25.4",
-//     copy: "25.4", copyWithUnit: "25.4 mm", copyFull: "25.4", ... }
+//     copy: "25.4", copyWithUnit: "25.4 mm", copyFull: "25.4",
+//     working: "1 in × 25.4 mm/in = 25.4 mm", ... }
 // Numbers are written by format.mjs, so every Converter looks the same.
 
 import * as units from "../converters/units/index.mjs";
