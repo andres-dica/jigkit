@@ -195,6 +195,9 @@ function toResults(pairs, { amount, amountText, fromText, delta, notation, level
         // label each Result (ADR 0002).
         from: from.unit.id,
         to: to.unit.id,
+        // Their first names, for the overlay's reading labels.
+        fromName: from.unit.names[0],
+        toName: to.unit.names[0],
       };
       if (fraction) r.fraction = fraction;
       // "level" or "difference" for temperature, absent otherwise.
