@@ -5,6 +5,7 @@
 
 import { UNITS } from "./units.mjs";
 import { SI_PREFIXES } from "./si-prefixes.mjs";
+import { formatNumber, fractionBracket } from "../../engine/format.mjs";
 
 export const id = "units";
 
@@ -91,8 +92,11 @@ function convertDifference(amount, from, to) {
   return to.inverse ? to.factor / base : base / to.factor;
 }
 
-/** @returns {Array<object>} Results, or [] if this Query isn't for Units. */
-export function answer(query) {
+/**
+ * @param {{notation?: string}} options  Notation, as the overlay cycles it
+ * @returns {Array<object>} Results, or [] if this Query isn't for Units.
+ */
+export function answer(query, { notation = "auto" } = {}) {
   const match = QUERY.exec(query);
   if (!match) return [];
   const [, delta, numberText, fromText, toText] = match;
@@ -102,18 +106,28 @@ export function answer(query) {
   for (const from of readUnit(fromText)) {
     for (const to of readUnit(toText)) {
       if (from.unit.dimension !== to.unit.dimension) continue;
-      const result = (value, temperature) => ({
-        converter: id,
-        value: clean(value),
-        unit: toText,
-        copy: String(clean(value)),
-        // Which Units this reading used, so ambiguous Queries (`ton`) can
-        // label each Result (ADR 0002).
-        from: from.unit.id,
-        to: to.unit.id,
-        // "level" or "difference" for temperature, absent otherwise.
-        ...(temperature && { temperature }),
-      });
+      const result = (raw, temperature) => {
+        const value = clean(raw);
+        const { shown, copy, approximate } = formatNumber(value, notation);
+        const fraction = to.unit.id === "inch" ? fractionBracket(value) : null;
+        return {
+          converter: id,
+          value,
+          unit: toText,
+          shown,
+          approximate,
+          copy, // Enter
+          copyWithUnit: `${copy} ${toText}`, // Shift+Enter
+          copyFull: String(value), // Ctrl+Shift+Enter
+          ...(fraction && { fraction }),
+          // Which Units this reading used, so ambiguous Queries (`ton`) can
+          // label each Result (ADR 0002).
+          from: from.unit.id,
+          to: to.unit.id,
+          // "level" or "difference" for temperature, absent otherwise.
+          ...(temperature && { temperature }),
+        };
+      };
 
       if (from.unit.dimension !== "temperature") {
         results.push(result(convertDifference(amount, from, to)));
