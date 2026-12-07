@@ -44,7 +44,7 @@ Copies use `e` for exponents (`3.93701e-8`), so they paste into spreadsheets, Py
 Jigkit is an Omarchy shell plugin: the repository itself is the plugin folder.
 
 ```bash
-git clone <repo-url> ~/Projects/jigkit
+git clone https://github.com/andres-dica/jigkit.git ~/Projects/jigkit
 ln -s ~/Projects/jigkit ~/.config/omarchy/plugins/io.github.andres-dica.jigkit
 omarchy-shell shell rescanPlugins
 omarchy plugin enable io.github.andres-dica.jigkit
