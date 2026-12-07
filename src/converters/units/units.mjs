@@ -26,6 +26,14 @@
 //   siPrefixes  true if SI prefixes may be stuck onto the symbols, so "km",
 //               "mm" and "µm" all work without their own entries. A list of
 //               symbols (["Da"]) allows prefixes on just those ones.
+//   sharedSymbols  Only for a symbol that truly means several Units, like
+//               "GB" (10⁹ or 2³⁰ bytes) or "F" (farad or °F). Every Unit
+//               that has the symbol lists it here, so the data test knows
+//               the clash is on purpose and the Query shows each reading
+//               (ADR 0002). Leave it out for every other Unit.
+//   inverse     Only for Units that run against their base, like mpg
+//               against L/100 km (more mpg = less fuel): true. Then
+//               base = toBase ÷ value. Leave it out for every other Unit.
 //
 // ─── Your turn ──────────────────────────────────────────────────────────────
 //
@@ -64,6 +72,20 @@ export const DIMENSIONS = {
   density: { base: "kilogram-per-cubic-metre" },
   angle: { base: "radian" },
   frequency: { base: "hertz" },
+  // The byte, not the bit: storage is counted in bytes, and prefixes on
+  // bytes are where the decimal-vs-binary trouble lives.
+  data: { base: "byte" },
+  "data-rate": { base: "bit-per-second" },
+  // Fuel per distance, the way most of the world measures it. mpg and km/L
+  // are distance per fuel, so they're `inverse` Units of this Dimension.
+  "fuel-economy": { base: "litre-per-100-kilometre" },
+  voltage: { base: "volt" },
+  current: { base: "ampere" },
+  resistance: { base: "ohm" },
+  conductance: { base: "siemens" },
+  capacitance: { base: "farad" },
+  inductance: { base: "henry" },
+  charge: { base: "coulomb" },
 };
 
 // Exact definitions that several Units below build on (toBase in m³).
@@ -83,6 +105,143 @@ const PSI = POUND_FORCE / 0.0254 ** 2; // Pa: one pound-force per square inch
 const BTU = 1055.05585262;
 // Conventional mercury density for pressure gauges (kg/m³), by definition.
 const MERCURY = 13_595.1;
+
+// ─── Data multiples ─────────────────────────────────────────────────────────
+// Storage and bandwidth use two families of multiples:
+//   decimal (SI):  kB, MB, GB… = 1000, 1000², 1000³… bytes
+//   binary (IEC):  KiB, MiB, GiB… = 1024, 1024², 1024³… bytes
+// Windows, RAM and JEDEC write the binary ones as "KB", "MB", "GB", so
+// plain kB/KB/MB/GB… show both readings, decimal first (ADR 0002). "GiB"
+// or "binary gigabyte" narrows to binary, "decimal gigabyte" to decimal.
+// Bits are always decimal (networking never used 1024).
+//
+// That's 6 sizes × bytes and bits × both families × sizes and rates, so
+// the entries are made by the functions below instead of written out.
+// SI prefixes are NOT used for any of them: "mb" would be a millibit, and
+// people who type "500 mb" mean megabytes. Better no answer than that.
+
+const DECIMAL_MULTIPLES = [
+  // [symbol prefix, name prefix, power of 1000]; kilo also takes "K".
+  [["k", "K"], "kilo", 1],
+  [["M"], "mega", 2],
+  [["G"], "giga", 3],
+  [["T"], "tera", 4],
+  [["P"], "peta", 5],
+  [["E"], "exa", 6],
+];
+const BINARY_MULTIPLES = [
+  // [symbol prefix, name prefix, its decimal look-alike's name prefix]
+  ["Ki", "kibi", "kilo"],
+  ["Mi", "mebi", "mega"],
+  ["Gi", "gibi", "giga"],
+  ["Ti", "tebi", "tera"],
+  ["Pi", "pebi", "peta"],
+  ["Ei", "exbi", "exa"],
+];
+
+/** "binary gigabyte per second" → it and "binary gigabytes per second". */
+const plural = (name) => [name, name.replace(/(byte|bit)\b/, "$1s")];
+
+function dataSizes() {
+  const units = [];
+  DECIMAL_MULTIPLES.forEach(([prefixes, name, n]) => {
+    const symbols = prefixes.map((p) => `${p}B`);
+    units.push({
+      id: `${name}byte`,
+      dimension: "data",
+      symbols,
+      sharedSymbols: symbols,
+      names: [...plural(`${name}byte`), ...plural(`decimal ${name}byte`)],
+      toBase: 1000 ** n,
+      siPrefixes: false,
+    });
+    units.push({
+      id: `${name}bit`,
+      dimension: "data",
+      symbols: prefixes.flatMap((p) => [`${p}bit`, `${p}b`]),
+      names: plural(`${name}bit`),
+      toBase: 1000 ** n / 8,
+      siPrefixes: false,
+    });
+  });
+  BINARY_MULTIPLES.forEach(([prefix, name, lookAlike], i) => {
+    const n = i + 1;
+    const shared = DECIMAL_MULTIPLES[i][0].map((p) => `${p}B`);
+    units.push({
+      id: `${name}byte`,
+      dimension: "data",
+      symbols: [`${prefix}B`, ...shared],
+      sharedSymbols: shared,
+      names: [...plural(`${name}byte`), ...plural(`binary ${lookAlike}byte`), ...plural(`${lookAlike}byte`)],
+      toBase: 1024 ** n,
+      siPrefixes: false,
+    });
+    units.push({
+      id: `${name}bit`,
+      dimension: "data",
+      symbols: [`${prefix}bit`, `${prefix}b`],
+      names: plural(`${name}bit`),
+      toBase: 1024 ** n / 8,
+      siPrefixes: false,
+    });
+  });
+  return units;
+}
+
+function dataRates() {
+  const units = [];
+  DECIMAL_MULTIPLES.forEach(([prefixes, name, n]) => {
+    const bytes = prefixes.map((p) => `${p}B/s`);
+    units.push({
+      id: `${name}byte-per-second`,
+      dimension: "data-rate",
+      symbols: bytes,
+      sharedSymbols: bytes,
+      names: [...plural(`${name}byte per second`), ...plural(`decimal ${name}byte per second`)],
+      toBase: 8 * 1000 ** n,
+      siPrefixes: false,
+    });
+    units.push({
+      id: `${name}bit-per-second`,
+      dimension: "data-rate",
+      symbols: prefixes.flatMap((p) => [`${p}bit/s`, `${p}b/s`, `${p}bps`]),
+      names: plural(`${name}bit per second`),
+      toBase: 1000 ** n,
+      siPrefixes: false,
+    });
+  });
+  BINARY_MULTIPLES.forEach(([prefix, name, lookAlike], i) => {
+    const n = i + 1;
+    const shared = DECIMAL_MULTIPLES[i][0].map((p) => `${p}B/s`);
+    units.push({
+      id: `${name}byte-per-second`,
+      dimension: "data-rate",
+      symbols: [`${prefix}B/s`, ...shared],
+      sharedSymbols: shared,
+      names: [
+        ...plural(`${name}byte per second`),
+        ...plural(`binary ${lookAlike}byte per second`),
+        ...plural(`${lookAlike}byte per second`),
+      ],
+      toBase: 8 * 1024 ** n,
+      siPrefixes: false,
+    });
+    units.push({
+      id: `${name}bit-per-second`,
+      dimension: "data-rate",
+      symbols: [`${prefix}bit/s`, `${prefix}b/s`, `${prefix}bps`],
+      names: plural(`${name}bit per second`),
+      toBase: 1024 ** n,
+      siPrefixes: false,
+    });
+  });
+  return units;
+}
+
+// Fuel economy: litres of fuel per 100 km, from the mile and the gallons.
+const MILE_KM = 1.609344; // exact since 1959
+const L_PER_100KM_AT_1_US_MPG = (100 * US_GALLON * 1000) / MILE_KM; // ≈ 235.215
+const L_PER_100KM_AT_1_IMPERIAL_MPG = (100 * IMPERIAL_GALLON * 1000) / MILE_KM; // ≈ 282.481
 
 export const UNITS = [
   {
@@ -363,9 +522,11 @@ export const UNITS = [
   {
     id: "celsius",
     dimension: "temperature",
-    // Bare "C" is left out on purpose: it's also the coulomb (charge),
-    // and electrical Units are coming. "℃" is the single-character symbol.
-    symbols: ["°C", "℃", "degC"],
+    // Bare "C" is also the coulomb (charge). Both readings are tried and
+    // the other side of the Query decides: °C never converts to a coulomb.
+    // "℃" is the single-character symbol.
+    symbols: ["°C", "℃", "degC", "C"],
+    sharedSymbols: ["C"],
     names: ["celsius", "degree celsius", "degrees celsius", "centigrade"],
     toBase: 1, // a Celsius degree is the same size as a kelvin…
     offset: 273.15, // …but 0 °C sits 273.15 K above absolute zero (exact)
@@ -374,8 +535,9 @@ export const UNITS = [
   {
     id: "fahrenheit",
     dimension: "temperature",
-    // Bare "F" left out too: it's also the farad (capacitance).
-    symbols: ["°F", "℉", "degF"],
+    // Bare "F" is also the farad (capacitance); the target decides.
+    symbols: ["°F", "℉", "degF", "F"],
+    sharedSymbols: ["F"],
     names: ["fahrenheit", "degree fahrenheit", "degrees fahrenheit"],
     toBase: 5 / 9, // a Fahrenheit degree is 5/9 of a kelvin
     offset: 459.67, // 0 °F is 459.67 °F above absolute zero (exact)
@@ -1591,5 +1753,202 @@ export const UNITS = [
     names: ["frame per second", "frames per second", "fps"],
     toBase: 1,
     siPrefixes: false,
+  },
+
+  // ─── Data size ────────────────────────────────────────────────────────────
+  // toBase is in bytes. The multiples (kB, KiB, Gb…) come from dataSizes()
+  // above, which explains the decimal-vs-binary readings.
+
+  {
+    id: "byte",
+    dimension: "data",
+    symbols: ["B"],
+    names: ["byte", "bytes", "octet", "octets"],
+    toBase: 1,
+    siPrefixes: false, // see "Data multiples" above
+  },
+  {
+    id: "bit",
+    dimension: "data",
+    symbols: ["bit", "b"],
+    names: ["bit", "bits"],
+    toBase: 1 / 8,
+    siPrefixes: false,
+  },
+  {
+    id: "nibble",
+    dimension: "data",
+    // Half a byte: one hex digit.
+    symbols: [],
+    names: ["nibble", "nibbles", "nybble", "nybbles"],
+    toBase: 1 / 2,
+    siPrefixes: false,
+  },
+  ...dataSizes(),
+
+  // ─── Data rate ────────────────────────────────────────────────────────────
+  // toBase is in bits per second, the unit ISPs sell. File copies show
+  // bytes per second, so 100 Mbps to MB/s is the everyday Query.
+
+  {
+    id: "bit-per-second",
+    dimension: "data-rate",
+    symbols: ["bit/s", "b/s", "bps"],
+    names: ["bit per second", "bits per second"],
+    toBase: 1,
+    siPrefixes: false,
+  },
+  {
+    id: "byte-per-second",
+    dimension: "data-rate",
+    // No "Bps": one capital letter away from bps, 8× off.
+    symbols: ["B/s"],
+    names: ["byte per second", "bytes per second"],
+    toBase: 8,
+    siPrefixes: false,
+  },
+  ...dataRates(),
+
+  // ─── Fuel economy ─────────────────────────────────────────────────────────
+  // toBase is in L/100 km. mpg and km/L are distance per fuel, the inverse:
+  // for them base = toBase ÷ value (see "inverse" at the top).
+
+  {
+    id: "litre-per-100-kilometre",
+    dimension: "fuel-economy",
+    symbols: ["L/100km", "L/100 km", "l/100km", "l/100 km"],
+    names: [
+      "litre per 100 km", "litres per 100 km", "liter per 100 km", "liters per 100 km",
+      "litres per 100 kilometres", "liters per 100 kilometers",
+    ],
+    toBase: 1,
+    siPrefixes: false,
+  },
+  {
+    id: "kilometre-per-litre",
+    dimension: "fuel-economy",
+    // Common in Latin America, India and Japan.
+    symbols: ["km/L", "km/l", "kmpl"],
+    names: ["kilometre per litre", "kilometres per litre", "kilometer per liter", "kilometers per liter"],
+    toBase: 100,
+    inverse: true,
+    siPrefixes: false,
+  },
+  {
+    id: "us-mile-per-gallon",
+    dimension: "fuel-economy",
+    // Plain "mpg" is US or imperial (a UK mpg is 20% bigger): both show.
+    symbols: [],
+    names: ["mpg", "miles per gallon", "us mpg", "mpg us", "miles per us gallon"],
+    toBase: L_PER_100KM_AT_1_US_MPG,
+    inverse: true,
+    siPrefixes: false,
+  },
+  {
+    id: "imperial-mile-per-gallon",
+    dimension: "fuel-economy",
+    symbols: [],
+    names: [
+      "mpg", "miles per gallon", "imperial mpg", "mpg imperial", "uk mpg", "mpg uk",
+      "miles per imperial gallon",
+    ],
+    toBase: L_PER_100KM_AT_1_IMPERIAL_MPG,
+    inverse: true,
+    siPrefixes: false,
+  },
+
+  // ─── Electrical ───────────────────────────────────────────────────────────
+  // All SI and exact. Each quantity is its own Dimension: a volt never
+  // converts to an ampere without a resistance, which is arithmetic (later).
+
+  {
+    id: "volt",
+    dimension: "voltage",
+    symbols: ["V"],
+    names: ["volt", "volts"],
+    toBase: 1,
+    siPrefixes: true, // mV, kV, µV
+  },
+  {
+    id: "ampere",
+    dimension: "current",
+    symbols: ["A"],
+    names: ["ampere", "amperes", "amp", "amps"],
+    toBase: 1,
+    siPrefixes: true, // mA, µA, kA
+  },
+  {
+    id: "ohm",
+    dimension: "resistance",
+    // Ω is the Greek omega; Ω (U+2126) is the ohm sign, which looks the
+    // same. "ohm" is a symbol too, so "kohm" works on any keyboard.
+    symbols: ["Ω", "\u2126", "ohm"],
+    names: ["ohm", "ohms"],
+    toBase: 1,
+    siPrefixes: true, // kΩ, MΩ, mΩ, kohm
+  },
+  {
+    id: "siemens",
+    dimension: "conductance",
+    // The mho (ohm backwards) is its old name. No SI prefixes: "PS" is
+    // the metric horsepower, so mS and µS get their own entries below.
+    symbols: ["S", "℧"],
+    names: ["siemens", "mho", "mhos"],
+    toBase: 1,
+    siPrefixes: false,
+  },
+  {
+    id: "millisiemens",
+    dimension: "conductance",
+    symbols: ["mS"],
+    names: ["millisiemens"],
+    toBase: 1e-3,
+    siPrefixes: false,
+  },
+  {
+    id: "microsiemens",
+    dimension: "conductance",
+    // Water conductivity meters read µS (per cm).
+    symbols: ["µS", "μS", "uS"],
+    names: ["microsiemens"],
+    toBase: 1e-6,
+    siPrefixes: false,
+  },
+  {
+    id: "farad",
+    dimension: "capacitance",
+    // Bare "F" is also °F; the target decides (see "sharedSymbols").
+    symbols: ["F"],
+    sharedSymbols: ["F"],
+    names: ["farad", "farads"],
+    toBase: 1,
+    siPrefixes: true, // pF, nF, µF, uF
+  },
+  {
+    id: "henry",
+    dimension: "inductance",
+    symbols: ["H"],
+    names: ["henry", "henries", "henrys"],
+    toBase: 1,
+    siPrefixes: true, // µH, mH
+  },
+  {
+    id: "coulomb",
+    dimension: "charge",
+    // Bare "C" is also °C; the target decides.
+    symbols: ["C"],
+    sharedSymbols: ["C"],
+    names: ["coulomb", "coulombs"],
+    toBase: 1,
+    siPrefixes: true,
+  },
+  {
+    id: "ampere-hour",
+    dimension: "charge",
+    // Battery capacity: 1 A for an hour = 3600 C.
+    symbols: ["Ah"],
+    names: ["ampere hour", "ampere hours", "amp hour", "amp hours", "amp-hour", "amp-hours"],
+    toBase: 3600,
+    siPrefixes: ["Ah"], // mAh
   },
 ];

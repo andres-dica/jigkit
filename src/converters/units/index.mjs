@@ -23,9 +23,10 @@ export function prefixable(unit) {
 
 /**
  * Every reading of a typed unit (ADR 0002: ambiguity shows all readings).
- * @returns {Array<{unit: object, factor: number, offset: number}>}
+ * @returns {Array<{unit: object, factor: number, offset: number, inverse: boolean}>}
  *          factor = how many base Units one of the typed unit is, prefix
- *          included; offset = the Unit's offset (0 for all but °C, °F…).
+ *          included; offset = the Unit's offset (0 for all but °C, °F…);
+ *          inverse = true for Units like mpg that run against the base.
  */
 export function readUnit(text) {
   const readings = [];
@@ -33,7 +34,7 @@ export function readUnit(text) {
 
   for (const unit of UNITS) {
     if (unit.symbols.includes(text) || unit.names.some((n) => n.toLowerCase() === lower)) {
-      readings.push({ unit, factor: unit.toBase, offset: unit.offset ?? 0 });
+      readings.push({ unit, factor: unit.toBase, offset: unit.offset ?? 0, inverse: unit.inverse ?? false });
     }
   }
 
@@ -44,7 +45,7 @@ export function readUnit(text) {
       if (prefixable(unit).includes(rest)) {
         // On m² or m³ the prefix is squared or cubed too: km² = (1000 m)².
         const factor = prefix.factor ** (unit.power ?? 1) * unit.toBase;
-        readings.push({ unit, factor, offset: unit.offset ?? 0 });
+        readings.push({ unit, factor, offset: unit.offset ?? 0, inverse: unit.inverse ?? false });
       }
     }
   }
@@ -82,8 +83,12 @@ function convertLevel(amount, from, to) {
   const raw = (shifted * from.factor) / to.factor - to.offset;
   return cleanAgainst(raw, amount, shifted, raw + to.offset);
 }
+// An inverse Unit (mpg, km/L) grows as the base Unit (L/100 km) shrinks:
+// base = toBase ÷ value, so going in or out of it divides instead of
+// multiplies.
 function convertDifference(amount, from, to) {
-  return (amount * from.factor) / to.factor;
+  const base = from.inverse ? from.factor / amount : amount * from.factor;
+  return to.inverse ? to.factor / base : base / to.factor;
 }
 
 /** @returns {Array<object>} Results, or [] if this Query isn't for Units. */

@@ -16,6 +16,9 @@ for (const unit of UNITS) {
     assert.ok(Number.isFinite(unit.toBase) && unit.toBase > 0, "toBase must be a positive number");
     assert.ok(unit.power === undefined || [2, 3].includes(unit.power), "power, if given, must be 2 (area) or 3 (volume)");
     assert.ok(unit.offset === undefined || Number.isFinite(unit.offset), "offset, if given, must be a number");
+    assert.ok(unit.inverse === undefined || unit.inverse === true, "inverse, if given, must be true");
+    assert.ok(!(unit.inverse && (unit.offset || unit.siPrefixes)), "an inverse Unit can't have an offset or SI prefixes");
+    for (const s of unit.sharedSymbols ?? []) assert.ok(unit.symbols.includes(s), `sharedSymbols lists "${s}", which isn't one of its symbols`);
     const listed = Array.isArray(unit.siPrefixes);
     assert.ok(typeof unit.siPrefixes === "boolean" || listed, "siPrefixes must be true, false, or a list of symbols");
     if (listed) {
@@ -32,12 +35,16 @@ test("each Dimension's base Unit exists and has toBase 1", () => {
   }
 });
 
-test("no two Units share a symbol", () => {
+test("no two Units share a symbol, unless all of them list it in sharedSymbols", () => {
   const seen = new Map();
   for (const unit of UNITS) {
     for (const symbol of unit.symbols ?? []) {
-      assert.ok(!seen.has(symbol), `"${symbol}" is used by both ${seen.get(symbol)} and ${unit.id}`);
-      seen.set(symbol, unit.id);
+      const earlier = seen.get(symbol);
+      if (earlier) {
+        const onPurpose = [earlier, unit].every((u) => u.sharedSymbols?.includes(symbol));
+        assert.ok(onPurpose, `"${symbol}" is used by both ${earlier.id} and ${unit.id}; if that's on purpose (ADR 0002), list it in both sharedSymbols`);
+      }
+      seen.set(symbol, unit);
     }
   }
 });
