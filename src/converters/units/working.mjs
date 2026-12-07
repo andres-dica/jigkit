@@ -37,13 +37,14 @@ function factor(k, notation) {
  * @param {object} c
  *   from, to       readings from readUnit (factor, offset, inverse)
  *   amountText     the number as typed ("212")
+ *   sourceText     the whole source as typed, when it's one piece (5'6")
  *   fromLabel, toLabel   the Units as typed or listed ("°F", "°C")
  *   level          true for a Temperature level
  *   shown          the Result as shown ("≈ 39.3701")
  *   notation
  */
-export function working({ from, to, amountText, fromLabel, toLabel, level, shown, notation }) {
-  const source = `${amountText} ${fromLabel}`;
+export function working({ from, to, amountText, sourceText, fromLabel, toLabel, level, shown, notation }) {
+  const source = sourceText || `${amountText} ${fromLabel}`;
   const answer = shown.startsWith("≈ ") ? `≈ ${shown.slice(2)} ${toLabel}` : `= ${shown} ${toLabel}`;
 
   if (level) return `${temperatureLevel(from, to, source, notation)} ${answer}`;

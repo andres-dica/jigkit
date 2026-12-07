@@ -289,9 +289,11 @@ export const UNITS = [
   {
     id: "inch",
     dimension: "length",
-    // "in" is what people type. Not '"' yet: on its own it's ambiguous
-    // (inches? seconds of arc?) and belongs to feet-inches like 5'6" later.
-    symbols: ["in"],
+    // "in" is what people type, and " for inches: 3/4", 5'6". The prime ″
+    // and the curly ” (phones type it) work too. " and ″ are also the
+    // arcsecond's: the other side of the Query decides (ADR 0002).
+    symbols: ["in", "\"", "″", "”"],
+    sharedSymbols: ["\"", "″"],
     names: ["inch", "inches"],
     // Exact by definition since the 1959 international yard and pound
     // agreement: 1 yard = 0.9144 m, so 1 inch = 0.9144 / 36 = 0.0254 m.
@@ -323,7 +325,9 @@ export const UNITS = [
     id: "foot",
     dimension: "length",
     // Not "'" yet: it belongs to feet-inches like 5'6", coming later.
-    symbols: ["ft"],
+    // ' (and ′, ’) for feet: 6', 5'6". ' and ′ are also the arcminute's.
+    symbols: ["ft", "'", "′", "’"],
+    sharedSymbols: ["'", "′"],
     // The plural is irregular, so "feet" must be listed or `3 feet` fails.
     names: ["foot", "feet"],
     toBase: 0.3048, // 12 × 0.0254 m
@@ -1686,7 +1690,9 @@ export const UNITS = [
     dimension: "angle",
     // 1/60 degree. Uses the prime "′", not the apostrophe "'", which is
     // kept for feet (5'6"). MOA, "minute of angle", is the same thing.
-    symbols: ["′", "arcmin"],
+    // ' and ′ are also feet; the target decides (ADR 0002).
+    symbols: ["′", "'", "arcmin"],
+    sharedSymbols: ["′", "'"],
     names: ["arcminute", "arcminutes", "arc minute", "arc minutes", "minute of angle", "minutes of angle", "moa"],
     toBase: Math.PI / 10_800,
     siPrefixes: false,
@@ -1695,7 +1701,9 @@ export const UNITS = [
     id: "arcsecond",
     dimension: "angle",
     // 1/60 arcminute: astronomy and surveying.
-    symbols: ["″", "arcsec"],
+    // " and ″ are also inches; the target decides.
+    symbols: ["″", "\"", "arcsec"],
+    sharedSymbols: ["″", "\""],
     names: ["arcsecond", "arcseconds", "arc second", "arc seconds"],
     toBase: Math.PI / 648_000,
     siPrefixes: false,

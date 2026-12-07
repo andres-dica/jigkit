@@ -1,6 +1,8 @@
 // The overlay runs this same engine inside the shell's QML JavaScript
-// engine (Qt 6.12), which lags Node: no object spread, no flatMap, and an
-// unstable Array.sort. This loads the engine in `qml6` and checks it gives
+// engine (Qt 6.12), which lags Node: no object spread, no flatMap, an
+// unstable Array.sort, and a garbage collector that segfaulted (taking
+// the whole shell with it) once a module-level object held another
+// module's data. Enough Queries run here for a collection to happen. This loads the engine in `qml6` and checks it gives
 // exactly the Results Node does. Skipped where qml6 isn't installed.
 
 import { test } from "node:test";
@@ -20,6 +22,8 @@ const QUERIES = [
   ["1 nm to in", { notation: "engineering" }], ["1 m to in", { notation: "scientific" }],
   ["10 mm to in"], ["1 ly"], ["1 gal", { region: "us" }], ["1 L", { region: "uk" }],
   ["u: 1 in to mm"], ["foo: 1 in to mm"], ["1 rpm to rad/s"], ["1 hp"], ["100 kPa"],
+  ["1 kg"], ["5 ft"], ["170 cm"], ["170 cm", { region: "us" }], ["5'6\" to cm"], ["5'6\""],
+  ["170 cm to ft-in"], ["3/4\" to mm"], ["30' to deg"], ["5 ft 6 in to cm"],
   ["1 3/8 in to mm"], ["1-3/8 in to mm"], ["⅜ in to mm"], ["1/0 in to mm"], ["3/4 us teaspoon"],
 ];
 

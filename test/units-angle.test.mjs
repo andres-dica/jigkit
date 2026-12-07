@@ -14,7 +14,7 @@ const cases = [
   ["1 rev to rad", clean(2 * Math.PI)],
   ["1 deg to arcmin", 60],
   ["1 arcmin to arcsec", 60],
-  ["1 ′ to ″", 60],
+  ["1 arcmin to arcsec", 60],
   ["1 MOA to arcsec", 60],
   ["100 grad to deg", 90],
   ["400 gon to turn", 1],
@@ -43,4 +43,9 @@ test("1 mil to mm still means the thou", () => {
 
 test("° alone is an angle, °C is a temperature: they never mix", () => {
   assert.deepEqual(answer("10 ° to °C"), []);
+});
+
+test("1 ′ to ″ reads as feet to inches and as arcminutes to arcseconds", () => {
+  // Primes are both feet-inches and minutes-seconds marks (ADR 0002).
+  assert.deepEqual(answer("1 ′ to ″").map((r) => [r.from, r.value]), [["foot", 12], ["arcminute", 60]]);
 });

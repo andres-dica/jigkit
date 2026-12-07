@@ -300,7 +300,8 @@ Item {
                     anchors.left: parent.left
                     anchors.right: readingText.left
                     anchors.rightMargin: Style.spacing.lg
-                    text: row.result.shown + " " + row.result.unit
+                    // Feet-inches carry their ' and " in the number, with no unit.
+                    text: row.result.unit ? row.result.shown + " " + row.result.unit : row.result.shown
                     color: row.selected ? root.accent : root.foreground
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.title

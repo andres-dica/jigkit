@@ -119,3 +119,20 @@ function writeSixtyFourths(count) {
   if (top === 0) return String(whole);
   return whole > 0 ? `${whole} ${top}/${bottom}` : `${top}/${bottom}`;
 }
+
+/**
+ * A length in inches as feet and inches, the inches to the nearest 1/64":
+ *   66      → 5' 6"
+ *   66.375  → 5' 6 3/8"
+ *   66.929… → ≈ 5' 6 59/64"   (rounded, so "≈")
+ *   71.999  → ≈ 6' 0"         (rounding can carry into the feet)
+ */
+export function formatFeetInches(inches) {
+  const sign = inches < 0 ? "-" : "";
+  const sixtyFourths = Math.round(Math.abs(inches) * 64);
+  const approximate = Math.abs(Math.abs(inches) * 64 - sixtyFourths) > 1e-9;
+  const feet = Math.floor(sixtyFourths / (12 * 64));
+  const rest = sixtyFourths - feet * 12 * 64;
+  const text = `${sign}${feet}' ${writeSixtyFourths(rest)}"`;
+  return { shown: (approximate ? "≈ " : "") + text, copy: text, approximate };
+}

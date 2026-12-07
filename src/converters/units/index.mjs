@@ -5,7 +5,7 @@
 
 import { UNITS, REGIONS, COMMON_TARGETS } from "./units.mjs";
 import { SI_PREFIXES } from "./si-prefixes.mjs";
-import { formatNumber, fractionBracket } from "../../engine/format.mjs";
+import { formatNumber, fractionBracket, formatFeetInches } from "../../engine/format.mjs";
 import { working } from "./working.mjs";
 import { AMOUNT, parseAmount } from "../../engine/amount.mjs";
 
@@ -21,6 +21,19 @@ const QUERY = new RegExp(String.raw`^\s*(Δ|delta)?\s*(${AMOUNT})\s*(.+?)\s+(?:t
 
 // The same without a target: "5 ft", "Δ10 °C". Tried only when QUERY fails.
 const NO_TARGET = new RegExp(String.raw`^\s*(Δ|delta)?\s*(${AMOUNT})\s*(.+?)\s*$`, "i");
+
+// Feet and inches at the start of a Query: 5'6", 5' 6 1/2", 5'6, 5 ft 6 in,
+// 5′6″ (primes), 5’6” (phones). The inch mark is optional after the feet,
+// as people write 5'6. Tried before QUERY; the rest is "" or a target.
+// A word mark needs a space or comma after it, so `1 ft3` (cubic feet)
+// isn't read as 1' 3"; a symbol can touch the inches, as in 5'6.
+const FEET_MARK = String.raw`(?:['′’]|(?:feet|foot|ft)(?=[\s,]))`;
+const INCH_MARK = String.raw`(?:"|″|”|inches|inch|in(?![a-z]))`;
+const FEET_INCHES = new RegExp(String.raw`^\s*(${AMOUNT})\s*${FEET_MARK}\s*,?\s*(${AMOUNT})(?:\s*${INCH_MARK})?`, "i");
+const TARGET = /^\s+(?:to|in|->|=)\s+(.+?)\s*$/i;
+
+// Asking for feet and inches as the answer: 170 cm to ft-in.
+const FEET_INCHES_TARGET = /^(?:ft[- +]?in|'"|feet[- ](?:and[- ]|&[- ]?)?inches)$/i;
 
 /** The symbols of a Unit that SI prefixes may attach to. */
 export function prefixable(unit) {
@@ -151,19 +164,80 @@ function rank(pairs, region) {
  *          for Units.
  */
 export function answer(query, { notation = "auto", region } = {}) {
-  const match = QUERY.exec(query);
-  if (!match) return answerWithoutTarget(query, { notation, region });
-  const [, delta, numberText, fromText, toText] = match;
-  const amount = parseAmount(numberText);
-  if (Number.isNaN(amount)) return [];
+  const q = parseQuery(query);
+  if (!q || Number.isNaN(q.amount)) return [];
+  q.notation = notation;
+  if (q.toText === null) return answerWithoutTarget(q, region);
+  if (FEET_INCHES_TARGET.test(q.toText)) return answerInFeetInches(q, region);
+  return answerTo(q, q.toText, region);
+}
 
+/**
+ * A Query's parts: amount (a number), amountText (as typed), fromText,
+ * toText (null without a target), delta, and sourceText when the source
+ * was typed as one piece (5'6"), for the Working. null if it isn't one.
+ */
+function parseQuery(query) {
+  const feetInches = FEET_INCHES.exec(query);
+  if (feetInches) {
+    const rest = query.slice(feetInches[0].length);
+    const target = rest.trim() === "" ? null : TARGET.exec(rest);
+    if (target !== null || rest.trim() === "") {
+      const feet = parseAmount(feetInches[1]);
+      const inches = parseAmount(feetInches[2]);
+      const typed = feetInches[0].trim();
+      return {
+        amount: feet * 12 + (feet < 0 ? -inches : inches),
+        amountText: typed,
+        sourceText: typed,
+        fromText: "in",
+        toText: target ? target[1] : null,
+        delta: false,
+      };
+    }
+  }
+  const match = QUERY.exec(query) || NO_TARGET.exec(query);
+  if (!match) return null;
+  const [, delta, amountText, fromText, toText] = match;
+  return { amount: parseAmount(amountText), amountText, fromText, toText: toText ?? null, delta: Boolean(delta) };
+}
+
+/** Every reading of the source converted to every reading of toText. */
+function answerTo(q, toText, region) {
   const pairs = [];
-  for (const from of readUnit(fromText)) {
+  for (const from of readUnit(q.fromText)) {
     for (const to of readUnit(toText)) {
       if (from.unit.dimension === to.unit.dimension) pairs.push({ from, to, label: toText });
     }
   }
-  return toResults(rank(pairs, region), { amount, amountText: numberText, fromText, delta: Boolean(delta), notation });
+  return toResults(rank(pairs, region), q);
+}
+
+/** 170 cm to ft-in: feet and inches first, then decimal feet and inches. */
+function answerInFeetInches(q, region) {
+  const inches = answerTo(q, "in", region);
+  return inches.map(inFeetInches).concat(answerTo(q, "ft", region), inches);
+}
+
+/** A Result in inches, rewritten as feet and inches (5' 6 59/64"). */
+function inFeetInches(result) {
+  const { shown, copy, approximate } = formatFeetInches(result.value);
+  const abs = Math.abs(result.value);
+  const feet = Math.floor(abs / 12);
+  const full = `${result.value < 0 ? "-" : ""}${feet}' ${clean(abs - feet * 12)}"`;
+  const r = Object.assign({}, result, {
+    to: "feet-inches",
+    toName: "feet and inches",
+    unit: "", // the ' and " are in the number
+    shown,
+    approximate,
+    copy,
+    copyWithUnit: copy,
+    copyFull: full,
+    working: `${result.working} ${approximate ? "≈" : "="} ${copy}`,
+  });
+  delete r.fraction;
+  return r;
 }
 
 /**
@@ -171,7 +245,7 @@ export function answer(query, { notation = "auto", region } = {}) {
  * @param {object} q  the Query's parts: amount, amountText (as typed),
  *   fromText, delta, notation, and levelOnly (no-target temperatures).
  */
-function toResults(pairs, { amount, amountText, fromText, delta, notation, levelOnly = false }) {
+function toResults(pairs, { amount, amountText, sourceText, fromText, delta, notation, levelOnly = false }) {
   const results = [];
   for (const { from, to, label } of pairs) {
     const result = (raw, temperature) => {
@@ -190,7 +264,7 @@ function toResults(pairs, { amount, amountText, fromText, delta, notation, level
         copyWithUnit: `${copy} ${label}`, // Shift+Enter
         copyFull: String(value), // Ctrl+Shift+Enter
         working: working({
-          from, to, amountText, fromLabel: fromText.trim(), toLabel: label,
+          from, to, amountText, sourceText, fromLabel: fromText.trim(), toLabel: label,
           level: temperature === "level",
           shown, notation,
         }),
@@ -253,13 +327,8 @@ function distanceFromReadable(value) {
  * Region's group first (customary for us/uk, metric otherwise), each group
  * sorted nearest-1-first, readable answers only, at most 8 in all.
  */
-function answerWithoutTarget(query, { notation, region }) {
-  const match = NO_TARGET.exec(query);
-  if (!match) return [];
-  const [, delta, numberText, fromText] = match;
-  const amount = parseAmount(numberText);
-  if (Number.isNaN(amount)) return [];
-
+function answerWithoutTarget(q, region) {
+  const { amount, delta, fromText } = q;
   const preference = preferenceIn(region);
   const sources = stableSort(
     readUnit(fromText).filter((from) => COMMON_TARGETS[from.unit.dimension]),
@@ -271,10 +340,30 @@ function answerWithoutTarget(query, { notation, region }) {
   const quota = Math.max(FALLBACK_COUNT, Math.floor(MAX_RESULTS / sources.length));
   const results = [];
   for (const from of sources) {
-    const pairs = targetsFor(from, amount, Boolean(delta), region, quota);
-    results.push(...toResults(pairs, { amount, amountText: numberText, fromText, delta: Boolean(delta), notation, levelOnly: true }));
+    const pairs = targetsFor(from, amount, delta, region, quota);
+    const converted = toResults(pairs, Object.assign({}, q, { levelOnly: true }));
+    if (from.unit.dimension === "length") addFeetInches(converted, from, q);
+    results.push(...converted);
   }
   return results;
+}
+
+// Lengths of a foot or more (heights, lumber) also get feet and inches,
+// placed with the other feet and inches, or last if there are none. Not
+// for whole feet typed as feet: `5 ft` needn't say 5' 0".
+function addFeetInches(results, from, q) {
+  // Looked up here, not once at module level: in the shell's Qt 6.12
+  // JavaScript, a module-level object built at load time from another
+  // module's data (UNITS) made the garbage collector segfault the whole
+  // shell a few Queries later (QV4::MarkStack::drain). Keep module-level
+  // values to plain data; test/qml-engine.test.mjs catches a relapse.
+  const INCH = readUnit("in").find((r) => r.unit.id === "inch");
+  const inches = clean(convertDifference(q.amount, from, INCH));
+  if (Math.abs(inches) < 12 || Math.abs(inches) >= 12_000) return;
+  if (from.unit.id === "foot" && inches % 12 === 0) return;
+  const [inInches] = toResults([{ from, to: INCH, label: "in" }], q);
+  const at = results.findIndex((r) => r.to === "foot" || r.to === "inch");
+  results.splice(at === -1 ? results.length : at, 0, inFeetInches(inInches));
 }
 
 function targetsFor(from, amount, delta, region, quota) {

@@ -20,7 +20,7 @@ const cases = [
   ["½ us cup to mL", 118.29411825],
   ["1/3 us cup to us tablespoons", clean(16 / 3)],
   ["-1 1/2 °C to °F", 29.3],
-  ["3/4\" to mm", undefined], // '"' isn't an inch symbol yet (feet-inches come later)
+  ["3/4\" to mm", 19.05],
 ];
 
 for (const [query, expected] of cases) {
