@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DIMENSIONS, UNITS } from "../src/converters/units/units.mjs";
+import { DIMENSIONS, UNITS, SYSTEMS, REGIONS } from "../src/converters/units/units.mjs";
 import { SI_PREFIXES } from "../src/converters/units/si-prefixes.mjs";
 import { prefixable } from "../src/converters/units/index.mjs";
 
@@ -16,6 +16,7 @@ for (const unit of UNITS) {
     assert.ok(Number.isFinite(unit.toBase) && unit.toBase > 0, "toBase must be a positive number");
     assert.ok(unit.power === undefined || [2, 3].includes(unit.power), "power, if given, must be 2 (area) or 3 (volume)");
     assert.ok(unit.offset === undefined || Number.isFinite(unit.offset), "offset, if given, must be a number");
+    assert.ok(unit.system === undefined || SYSTEMS.includes(unit.system), `system "${unit.system}" is not one of SYSTEMS`);
     assert.ok(unit.inverse === undefined || unit.inverse === true, "inverse, if given, must be true");
     assert.ok(!(unit.inverse && (unit.offset || unit.siPrefixes)), "an inverse Unit can't have an offset or SI prefixes");
     for (const s of unit.sharedSymbols ?? []) assert.ok(unit.symbols.includes(s), `sharedSymbols lists "${s}", which isn't one of its symbols`);
@@ -26,6 +27,12 @@ for (const unit of UNITS) {
     }
   });
 }
+
+test("each Region prefers only known systems", () => {
+  for (const [region, systems] of Object.entries(REGIONS)) {
+    for (const system of systems) assert.ok(SYSTEMS.includes(system), `Region ${region} prefers unknown system "${system}"`);
+  }
+});
 
 test("each Dimension's base Unit exists and has toBase 1", () => {
   for (const [dimension, { base }] of Object.entries(DIMENSIONS)) {

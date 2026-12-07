@@ -26,6 +26,10 @@ _Avoid_: Recents, log (reserved for the chemistry miss log), favorites
 One answer to a **Query** from one **Converter**; a **Query** can produce many **Results**, shown as a ranked list.
 _Avoid_: Answer, match, hit, output
 
+**Region**:
+The user's way of measuring (US, UK or metric), switchable in the overlay and starting from the system locale; it decides which reading of an ambiguous **Query** ranks first, never which readings are shown.
+_Avoid_: Locale (that's only where the Region starts), unit system, preference
+
 **Notation**:
 The way a **Result**'s number is written (decimal, scientific or engineering), independent of its value and **Unit**.
 _Avoid_: Format, style, display mode

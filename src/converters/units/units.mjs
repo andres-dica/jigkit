@@ -31,6 +31,12 @@
 //               that has the symbol lists it here, so the data test knows
 //               the clash is on purpose and the Query shows each reading
 //               (ADR 0002). Leave it out for every other Unit.
+//   system      Only for Units that belong to one country's or one field's
+//               way of measuring, where the same name means something else
+//               elsewhere: "us", "imperial", "metric", "australian",
+//               "japanese" (gallons, tons, cups), or "decimal" / "binary"
+//               (GB vs GiB). It ranks the readings (see REGIONS below);
+//               leave it out for Units that are the same everywhere.
 //   inverse     Only for Units that run against their base, like mpg
 //               against L/100 km (more mpg = less fuel): true. Then
 //               base = toBase ÷ value. Leave it out for every other Unit.
@@ -86,6 +92,18 @@ export const DIMENSIONS = {
   capacitance: { base: "farad" },
   inductance: { base: "henry" },
   charge: { base: "coulomb" },
+};
+
+// Every value `system` may take.
+export const SYSTEMS = ["us", "imperial", "metric", "australian", "japanese", "decimal", "binary"];
+
+// Which systems each Region wants first when a Query is ambiguous. The UK
+// has no imperial tablespoon, so after imperial it takes metric. Decimal vs
+// binary is a computing convention, not a country's, so no Region names it.
+export const REGIONS = {
+  us: ["us"],
+  uk: ["imperial", "metric"],
+  metric: ["metric"],
 };
 
 // Exact definitions that several Units below build on (toBase in m³).
@@ -149,6 +167,7 @@ function dataSizes() {
     units.push({
       id: `${name}byte`,
       dimension: "data",
+      system: "decimal",
       symbols,
       sharedSymbols: symbols,
       names: [...plural(`${name}byte`), ...plural(`decimal ${name}byte`)],
@@ -158,6 +177,7 @@ function dataSizes() {
     units.push({
       id: `${name}bit`,
       dimension: "data",
+      system: "decimal",
       symbols: prefixes.flatMap((p) => [`${p}bit`, `${p}b`]),
       names: plural(`${name}bit`),
       toBase: 1000 ** n / 8,
@@ -170,6 +190,7 @@ function dataSizes() {
     units.push({
       id: `${name}byte`,
       dimension: "data",
+      system: "binary",
       symbols: [`${prefix}B`, ...shared],
       sharedSymbols: shared,
       names: [...plural(`${name}byte`), ...plural(`binary ${lookAlike}byte`), ...plural(`${lookAlike}byte`)],
@@ -179,6 +200,7 @@ function dataSizes() {
     units.push({
       id: `${name}bit`,
       dimension: "data",
+      system: "binary",
       symbols: [`${prefix}bit`, `${prefix}b`],
       names: plural(`${name}bit`),
       toBase: 1024 ** n / 8,
@@ -195,6 +217,7 @@ function dataRates() {
     units.push({
       id: `${name}byte-per-second`,
       dimension: "data-rate",
+      system: "decimal",
       symbols: bytes,
       sharedSymbols: bytes,
       names: [...plural(`${name}byte per second`), ...plural(`decimal ${name}byte per second`)],
@@ -204,6 +227,7 @@ function dataRates() {
     units.push({
       id: `${name}bit-per-second`,
       dimension: "data-rate",
+      system: "decimal",
       symbols: prefixes.flatMap((p) => [`${p}bit/s`, `${p}b/s`, `${p}bps`]),
       names: plural(`${name}bit per second`),
       toBase: 1000 ** n,
@@ -216,6 +240,7 @@ function dataRates() {
     units.push({
       id: `${name}byte-per-second`,
       dimension: "data-rate",
+      system: "binary",
       symbols: [`${prefix}B/s`, ...shared],
       sharedSymbols: shared,
       names: [
@@ -229,6 +254,7 @@ function dataRates() {
     units.push({
       id: `${name}bit-per-second`,
       dimension: "data-rate",
+      system: "binary",
       symbols: [`${prefix}bit/s`, `${prefix}b/s`, `${prefix}bps`],
       names: plural(`${name}bit per second`),
       toBase: 1024 ** n,
@@ -397,6 +423,7 @@ export const UNITS = [
   {
     id: "tonne",
     dimension: "mass",
+    system: "metric",
     // The metric ton, 1000 kg. "ton" is also the name of the short and the
     // long ton: all three share it, and `1 ton` shows each reading.
     symbols: ["t"],
@@ -474,6 +501,7 @@ export const UNITS = [
   {
     id: "short-ton",
     dimension: "mass",
+    system: "us",
     // The US ton, 2000 lb.
     symbols: ["tn"],
     names: ["short ton", "short tons", "us ton", "us tons", "ton", "tons"],
@@ -483,6 +511,7 @@ export const UNITS = [
   {
     id: "long-ton",
     dimension: "mass",
+    system: "imperial",
     // The British (imperial) ton, 2240 lb.
     symbols: ["LT"],
     names: ["long ton", "long tons", "imperial ton", "imperial tons", "ton", "tons"],
@@ -682,6 +711,7 @@ export const UNITS = [
   {
     id: "us-gallon",
     dimension: "volume",
+    system: "us",
     symbols: ["usgal"],
     names: ["us gallon", "us gallons", "us gal", "gallon", "gallons", "gal"],
     toBase: US_GALLON,
@@ -690,6 +720,7 @@ export const UNITS = [
   {
     id: "imperial-gallon",
     dimension: "volume",
+    system: "imperial",
     symbols: ["impgal"],
     names: ["imperial gallon", "imperial gallons", "uk gallon", "uk gallons", "imp gal", "gallon", "gallons", "gal"],
     toBase: IMPERIAL_GALLON,
@@ -698,6 +729,7 @@ export const UNITS = [
   {
     id: "us-quart",
     dimension: "volume",
+    system: "us",
     symbols: ["usqt"],
     names: ["us quart", "us quarts", "us qt", "quart", "quarts", "qt"],
     toBase: US_GALLON / 4,
@@ -706,6 +738,7 @@ export const UNITS = [
   {
     id: "imperial-quart",
     dimension: "volume",
+    system: "imperial",
     symbols: ["impqt"],
     names: ["imperial quart", "imperial quarts", "uk quart", "uk quarts", "imp qt", "quart", "quarts", "qt"],
     toBase: IMPERIAL_GALLON / 4,
@@ -714,6 +747,7 @@ export const UNITS = [
   {
     id: "us-pint",
     dimension: "volume",
+    system: "us",
     symbols: ["uspt"],
     names: ["us pint", "us pints", "us pt", "pint", "pints", "pt"],
     toBase: US_GALLON / 8,
@@ -722,6 +756,7 @@ export const UNITS = [
   {
     id: "imperial-pint",
     dimension: "volume",
+    system: "imperial",
     // The UK pub pint: 20 imperial fluid ounces, about 20% more than US.
     symbols: ["imppt"],
     names: ["imperial pint", "imperial pints", "uk pint", "uk pints", "imp pt", "pint", "pints", "pt"],
@@ -731,6 +766,7 @@ export const UNITS = [
   {
     id: "us-fluid-ounce",
     dimension: "volume",
+    system: "us",
     // 1/128 US gallon. "oz" is the mass ounce's symbol, but listed as a name
     // here: `1 oz to mL` can only mean a fluid ounce, `1 oz to g` only mass.
     symbols: ["usfloz"],
@@ -741,6 +777,7 @@ export const UNITS = [
   {
     id: "imperial-fluid-ounce",
     dimension: "volume",
+    system: "imperial",
     // 1/160 imperial gallon: slightly SMALLER than the US fluid ounce, even
     // though the imperial gallon and pint are bigger.
     symbols: ["impfloz"],
@@ -751,6 +788,7 @@ export const UNITS = [
   {
     id: "us-cup",
     dimension: "volume",
+    system: "us",
     // The US customary cup: 8 US fl oz. (Nutrition labels use a 240 mL
     // "legal cup"; not included, to keep "cup" to two readings.)
     symbols: ["uscup"],
@@ -761,6 +799,7 @@ export const UNITS = [
   {
     id: "metric-cup",
     dimension: "volume",
+    system: "metric",
     // 250 mL: Australia, New Zealand, Canada, South Africa.
     symbols: ["metriccup"],
     names: ["metric cup", "metric cups", "cup", "cups"],
@@ -770,6 +809,7 @@ export const UNITS = [
   {
     id: "us-tablespoon",
     dimension: "volume",
+    system: "us",
     symbols: ["ustbsp"],
     names: ["us tablespoon", "us tablespoons", "us tbsp", "tablespoon", "tablespoons", "tbsp"],
     toBase: US_GALLON / 256,
@@ -778,6 +818,7 @@ export const UNITS = [
   {
     id: "metric-tablespoon",
     dimension: "volume",
+    system: "metric",
     // 15 mL. (Australia's tablespoon is 20 mL: not included.)
     symbols: ["metrictbsp"],
     names: ["metric tablespoon", "metric tablespoons", "metric tbsp", "tablespoon", "tablespoons", "tbsp"],
@@ -787,6 +828,7 @@ export const UNITS = [
   {
     id: "us-teaspoon",
     dimension: "volume",
+    system: "us",
     symbols: ["ustsp"],
     names: ["us teaspoon", "us teaspoons", "us tsp", "teaspoon", "teaspoons", "tsp"],
     toBase: US_GALLON / 768,
@@ -795,6 +837,7 @@ export const UNITS = [
   {
     id: "metric-teaspoon",
     dimension: "volume",
+    system: "metric",
     symbols: ["metrictsp"],
     names: ["metric teaspoon", "metric teaspoons", "metric tsp", "teaspoon", "teaspoons", "tsp"],
     toBase: 5e-6,
@@ -818,6 +861,7 @@ export const UNITS = [
   {
     id: "us-legal-cup",
     dimension: "volume",
+    system: "us",
     // 240 mL: the cup on US nutrition labels (FDA), not the cooking cup.
     symbols: [],
     names: ["legal cup", "legal cups", "us legal cup", "us legal cups", "cup", "cups"],
@@ -827,6 +871,7 @@ export const UNITS = [
   {
     id: "imperial-cup",
     dimension: "volume",
+    system: "imperial",
     // Half an imperial pint (10 imp fl oz, ~284 mL): older British recipes.
     symbols: [],
     names: ["imperial cup", "imperial cups", "uk cup", "uk cups", "cup", "cups"],
@@ -836,6 +881,7 @@ export const UNITS = [
   {
     id: "japanese-cup",
     dimension: "volume",
+    system: "japanese",
     // 200 mL: Japanese recipes and measuring cups.
     symbols: [],
     names: ["japanese cup", "japanese cups", "cup", "cups"],
@@ -856,6 +902,7 @@ export const UNITS = [
   {
     id: "australian-tablespoon",
     dimension: "volume",
+    system: "australian",
     // 20 mL (4 metric teaspoons), not 15 like the rest of the metric world.
     symbols: [],
     names: ["australian tablespoon", "australian tablespoons", "au tbsp", "tablespoon", "tablespoons", "tbsp"],
@@ -874,6 +921,7 @@ export const UNITS = [
   {
     id: "us-gill",
     dimension: "volume",
+    system: "us",
     // Half a US cup, 4 US fl oz. Rare today, but in old recipes.
     symbols: [],
     names: ["us gill", "us gills", "gill", "gills"],
@@ -883,6 +931,7 @@ export const UNITS = [
   {
     id: "imperial-gill",
     dimension: "volume",
+    system: "imperial",
     // A quarter imperial pint, 5 imp fl oz.
     symbols: [],
     names: ["imperial gill", "imperial gills", "uk gill", "uk gills", "gill", "gills"],
@@ -1588,6 +1637,7 @@ export const UNITS = [
   {
     id: "pound-per-us-gallon",
     dimension: "density",
+    system: "us",
     // Fluids and coatings in the US. "lb/gal" shows both gallons.
     symbols: ["lb/usgal"],
     names: ["pound per us gallon", "pounds per us gallon", "lb/gal", "ppg"],
@@ -1597,6 +1647,7 @@ export const UNITS = [
   {
     id: "pound-per-imperial-gallon",
     dimension: "density",
+    system: "imperial",
     symbols: ["lb/impgal"],
     names: ["pound per imperial gallon", "pounds per imperial gallon", "lb/gal"],
     toBase: 0.45359237 / IMPERIAL_GALLON,
@@ -1837,6 +1888,7 @@ export const UNITS = [
   {
     id: "us-mile-per-gallon",
     dimension: "fuel-economy",
+    system: "us",
     // Plain "mpg" is US or imperial (a UK mpg is 20% bigger): both show.
     symbols: [],
     names: ["mpg", "miles per gallon", "us mpg", "mpg us", "miles per us gallon"],
@@ -1847,6 +1899,7 @@ export const UNITS = [
   {
     id: "imperial-mile-per-gallon",
     dimension: "fuel-economy",
+    system: "imperial",
     symbols: [],
     names: [
       "mpg", "miles per gallon", "imperial mpg", "mpg imperial", "uk mpg", "mpg uk",

@@ -19,7 +19,8 @@ const CONVERTERS = [units];
 
 /**
  * @param {string} query  what the user typed
- * @param {{notation?: string}} options  e.g. { notation: "engineering" }
+ * @param {{notation?: string, region?: string}} options
+ *        e.g. { notation: "engineering", region: "uk" }
  * @returns {Array<object>} Results, best first
  */
 export function answer(query, options = {}) {
