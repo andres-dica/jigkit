@@ -4,9 +4,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DIMENSIONS, UNITS, SYSTEMS, REGIONS } from "../src/converters/units/units.mjs";
+import { DIMENSIONS, UNITS, SYSTEMS, REGIONS, COMMON_TARGETS } from "../src/converters/units/units.mjs";
 import { SI_PREFIXES } from "../src/converters/units/si-prefixes.mjs";
-import { prefixable } from "../src/converters/units/index.mjs";
+import { prefixable, readUnit } from "../src/converters/units/index.mjs";
 
 for (const unit of UNITS) {
   test(`Unit "${unit.id}" is complete`, () => {
@@ -63,6 +63,20 @@ test("a prefixed symbol never collides with another Unit's own symbol", () => {
       for (const prefix of SI_PREFIXES) {
         const made = prefix.symbol + symbol;
         assert.ok(!own.has(made), `${prefix.name}-${unit.id} ("${made}") collides with ${own.get(made)}`);
+      }
+    }
+  }
+});
+
+test("every Dimension has common targets, and each one is a Unit of it", () => {
+  for (const dimension of Object.keys(DIMENSIONS)) {
+    const groups = COMMON_TARGETS[dimension];
+    assert.ok(groups, `COMMON_TARGETS has no list for ${dimension}`);
+    for (const [group, entries] of Object.entries(groups)) {
+      assert.ok(["metric", "customary", "shared"].includes(group), `${dimension}: unknown group "${group}"`);
+      for (const text of entries) {
+        const found = readUnit(text).some((r) => r.unit.dimension === dimension);
+        assert.ok(found, `${dimension}: "${text}" isn't a ${dimension} Unit`);
       }
     }
   }

@@ -455,6 +455,7 @@ export const UNITS = [
   {
     id: "stone",
     dimension: "mass",
+    system: "imperial", // UK body weight; the US never uses it
     // 14 lb. Body weight in the UK and Ireland.
     symbols: ["st"],
     names: ["stone", "stones"],
@@ -2005,3 +2006,109 @@ export const UNITS = [
     siPrefixes: ["Ah"], // mAh
   },
 ];
+
+// ─── Common targets ─────────────────────────────────────────────────────────
+// What a Query without a target (`5 ft`) converts to: the everyday Units of
+// each Dimension, written as people type them (that text is also the label
+// shown). The engine keeps only readable answers (0.01 to 100,000), skips
+// the Unit typed, and caps the list at 8 (test/no-target.test.mjs).
+//
+//   metric     Units metric countries reach for.
+//   customary  US and UK Units. Ones with a `system` (us gal, imp pt) are
+//              offered only to their own Region, or to sources of their
+//              own system; untagged ones (ft, lb) to everyone.
+//   shared     Units everyone uses (seconds, volts, bytes).
+//
+// The Region's group comes first: customary for us and uk, metric for
+// metric. An ambiguous entry (MB, hp) takes the reading that matches the
+// source's system, else the first one. Short and boring on purpose: this
+// list is the answer to "what would I want to see?", not "what exists?".
+
+export const COMMON_TARGETS = {
+  length: {
+    metric: ["nm", "µm", "mm", "cm", "m", "km"],
+    customary: ["thou", "in", "ft", "yd", "mi"],
+  },
+  mass: {
+    metric: ["mg", "g", "kg", "t"],
+    customary: ["oz", "lb", "st", "tn", "LT"],
+  },
+  temperature: {
+    metric: ["°C", "K"],
+    customary: ["°F"],
+  },
+  area: {
+    metric: ["mm²", "cm²", "m²", "ha", "km²"],
+    customary: ["in²", "ft²", "yd²", "ac", "mi²"],
+  },
+  volume: {
+    metric: ["mL", "L", "m³"],
+    customary: [
+      "in³", "ft³",
+      "us fl oz", "us cup", "us pint", "us quart", "us gallon",
+      "imp fl oz", "imperial pint", "imperial quart", "imp gal",
+    ],
+  },
+  time: {
+    shared: ["ms", "s", "min", "h", "d", "wk", "month", "yr"],
+  },
+  speed: {
+    metric: ["m/s", "km/h"],
+    customary: ["mph", "ft/s"],
+    shared: ["kn"],
+  },
+  acceleration: {
+    metric: ["m/s²"],
+    customary: ["ft/s²"],
+    shared: ["gₙ"],
+  },
+  force: {
+    metric: ["N", "kN", "kgf"],
+    customary: ["lbf", "kip"],
+  },
+  pressure: {
+    metric: ["Pa", "kPa", "MPa", "bar", "mbar"],
+    customary: ["psi", "inHg"],
+    shared: ["atm", "mmHg"],
+  },
+  energy: {
+    metric: ["J", "kJ", "MJ", "Wh", "kWh"],
+    customary: ["BTU", "ft·lbf"],
+    shared: ["cal", "kcal", "eV"],
+  },
+  power: {
+    metric: ["W", "kW", "MW", "PS"],
+    customary: ["hp", "BTU/h"],
+  },
+  torque: {
+    metric: ["N·m"],
+    customary: ["lbf·ft", "lbf·in"],
+  },
+  density: {
+    metric: ["kg/m³", "g/cm³", "kg/L"],
+    customary: ["lb/ft³", "lb/in³"],
+  },
+  angle: {
+    shared: ["°", "rad", "mrad", "arcmin", "arcsec", "grad", "turn"],
+  },
+  frequency: {
+    shared: ["Hz", "kHz", "MHz", "GHz", "rpm", "rad/s"],
+  },
+  data: {
+    shared: ["bit", "B", "kB", "MB", "GB", "TB", "KiB", "MiB", "GiB", "TiB", "Mb", "Gb"],
+  },
+  "data-rate": {
+    shared: ["bps", "kbps", "Mbps", "Gbps", "kB/s", "MB/s", "GB/s", "MiB/s"],
+  },
+  "fuel-economy": {
+    metric: ["L/100km", "km/L"],
+    customary: ["us mpg", "imperial mpg"],
+  },
+  voltage: { shared: ["µV", "mV", "V", "kV"] },
+  current: { shared: ["µA", "mA", "A"] },
+  resistance: { shared: ["mΩ", "Ω", "kΩ", "MΩ"] },
+  conductance: { shared: ["µS", "mS", "S"] },
+  capacitance: { shared: ["pF", "nF", "µF", "mF", "F"] },
+  inductance: { shared: ["nH", "µH", "mH", "H"] },
+  charge: { shared: ["mC", "C", "mAh", "Ah"] },
+};

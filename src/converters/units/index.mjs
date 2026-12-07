@@ -3,7 +3,7 @@
 // Plumbing only. What a Unit *is* lives in units.mjs; this file reads the
 // Query, finds the Units it names, and does the arithmetic.
 
-import { UNITS, REGIONS } from "./units.mjs";
+import { UNITS, REGIONS, COMMON_TARGETS } from "./units.mjs";
 import { SI_PREFIXES } from "./si-prefixes.mjs";
 import { formatNumber, fractionBracket } from "../../engine/format.mjs";
 
@@ -14,6 +14,9 @@ export const id = "units";
 // (1e-3). Units may be several words ("nautical miles"): the first
 // " to " / " in " / " -> " / " = " splits them. Arithmetic is out of v1.
 const QUERY = /^\s*(Δ|delta)?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.+?)\s+(?:to|in|->|=)\s+(.+?)\s*$/i;
+
+// The same without a target: "5 ft", "Δ10 °C". Tried only when QUERY fails.
+const NO_TARGET = /^\s*(Δ|delta)?\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s*(.+?)\s*$/i;
 
 /** The symbols of a Unit that SI prefixes may attach to. */
 export function prefixable(unit) {
@@ -101,13 +104,18 @@ function convertDifference(amount, from, to) {
  *   2. the Region's systems first (REGIONS in units.mjs).
  *   3. otherwise units.mjs order; Array.sort keeps it for ties.
  */
-function rank(pairs, region) {
+/** Ranks a Unit by the Region: 0 for its first system, 1 for its second… */
+function preferenceIn(region) {
   const preferred = region === undefined ? [] : REGIONS[region];
   if (!preferred) throw new Error(`unknown Region "${region}"`);
-  const preference = (unit) => {
+  return (unit) => {
     const i = preferred.indexOf(unit.system);
     return i === -1 ? preferred.length : i;
   };
+}
+
+function rank(pairs, region) {
+  const preference = preferenceIn(region);
 
   const sourcesWithMatch = new Set(
     pairs.filter(({ from, to }) => from.unit.system && from.unit.system === to.unit.system).map(({ from }) => from.unit),
@@ -130,19 +138,23 @@ function rank(pairs, region) {
  */
 export function answer(query, { notation = "auto", region } = {}) {
   const match = QUERY.exec(query);
-  if (!match) return [];
+  if (!match) return answerWithoutTarget(query, { notation, region });
   const [, delta, numberText, fromText, toText] = match;
   const amount = Number(numberText);
 
   const pairs = [];
   for (const from of readUnit(fromText)) {
     for (const to of readUnit(toText)) {
-      if (from.unit.dimension === to.unit.dimension) pairs.push({ from, to });
+      if (from.unit.dimension === to.unit.dimension) pairs.push({ from, to, label: toText });
     }
   }
+  return toResults(rank(pairs, region), amount, Boolean(delta), notation);
+}
 
+/** Turns ranked { from, to, label } pairs into Results. */
+function toResults(pairs, amount, delta, notation, { levelOnly = false } = {}) {
   const results = [];
-  for (const { from, to } of rank(pairs, region)) {
+  for (const { from, to, label } of pairs) {
     const result = (raw, temperature) => {
       const value = clean(raw);
       const { shown, copy, approximate } = formatNumber(value, notation);
@@ -150,11 +162,11 @@ export function answer(query, { notation = "auto", region } = {}) {
       return {
         converter: id,
         value,
-        unit: toText,
+        unit: label,
         shown,
         approximate,
         copy, // Enter
-        copyWithUnit: `${copy} ${toText}`, // Shift+Enter
+        copyWithUnit: `${copy} ${label}`, // Shift+Enter
         copyFull: String(value), // Ctrl+Shift+Enter
         ...(fraction && { fraction }),
         // Which Units this reading used, so ambiguous Queries (`ton`) can
@@ -170,8 +182,9 @@ export function answer(query, { notation = "auto", region } = {}) {
       results.push(result(convertDifference(amount, from, to)));
     } else if (delta) {
       results.push(result(convertDifference(amount, from, to), "difference"));
-    } else if (from.offset === 0 && to.offset === 0) {
+    } else if (levelOnly || (from.offset === 0 && to.offset === 0)) {
       // K and °R: level and difference are the same number, so one Result.
+      // (Without a target, only the level: Δ asks for the difference.)
       results.push(result(convertLevel(amount, from, to), "level"));
     } else {
       // ADR 0002: both readings, the level first since it's more common.
@@ -180,4 +193,107 @@ export function answer(query, { notation = "auto", region } = {}) {
     }
   }
   return results;
+}
+
+// ─── Queries without a target ───────────────────────────────────────────────
+
+const MAX_RESULTS = 8;
+const READABLE_MIN = 0.01;
+const READABLE_MAX = 100_000;
+const FALLBACK_COUNT = 3;
+const REGIONAL = new Set(["us", "imperial", "australian", "japanese"]);
+// Which customary systems a Region is offered when the source has none.
+const CUSTOMARY_FOR = { us: ["us"], uk: ["imperial"], metric: ["us", "imperial"] };
+
+/** How far a value sits from 1, in powers of ten: 0.9 and 1.5 are close. */
+const distanceFromOne = (value) => (value === 0 ? 0 : Math.abs(Math.log10(Math.abs(value))));
+/** 0, or between 0.01 and 100,000 (not including 100,000). */
+function isReadable(value) {
+  const abs = Math.abs(value);
+  return abs === 0 || (abs >= READABLE_MIN && abs < READABLE_MAX);
+}
+/** How far an unreadable value sits outside the range, in powers of ten. */
+function distanceFromReadable(value) {
+  const abs = Math.abs(value);
+  return abs < READABLE_MIN ? Math.log10(READABLE_MIN / abs) : Math.log10(abs / READABLE_MAX);
+}
+
+/**
+ * `5 ft`: each reading of the Unit, converted to COMMON_TARGETS. The
+ * Region's group first (customary for us/uk, metric otherwise), each group
+ * sorted nearest-1-first, readable answers only, at most 8 in all.
+ */
+function answerWithoutTarget(query, { notation, region }) {
+  const match = NO_TARGET.exec(query);
+  if (!match) return [];
+  const [, delta, numberText, fromText] = match;
+  const amount = Number(numberText);
+
+  const preference = preferenceIn(region);
+  const sources = readUnit(fromText)
+    .filter((from) => COMMON_TARGETS[from.unit.dimension])
+    .map((from, order) => ({ from, order }))
+    .sort((a, b) => preference(a.from.unit) - preference(b.from.unit) || a.order - b.order)
+    .map(({ from }) => from);
+  if (sources.length === 0) return [];
+
+  // Ambiguous sources share the 8, but each gets at least 3.
+  const quota = Math.max(FALLBACK_COUNT, Math.floor(MAX_RESULTS / sources.length));
+  const results = [];
+  for (const from of sources) {
+    const pairs = targetsFor(from, amount, Boolean(delta), region, quota);
+    results.push(...toResults(pairs, amount, Boolean(delta), notation, { levelOnly: true }));
+  }
+  return results;
+}
+
+function targetsFor(from, amount, delta, region, quota) {
+  const { metric = [], customary = [], shared = [] } = COMMON_TARGETS[from.unit.dimension];
+  const metricFirst = region !== "us" && region !== "uk";
+  const groups = metricFirst ? [[...metric, ...shared], customary] : [[...customary, ...shared], metric];
+
+  // A tagged customary Unit (us gal) is offered to sources of its own
+  // system; to an untagged or metric source, only if the Region wants it.
+  const offered = (to) => {
+    if (!REGIONAL.has(to.unit.system)) return true;
+    if (REGIONAL.has(from.unit.system)) return to.unit.system === from.unit.system;
+    return CUSTOMARY_FOR[region ?? "metric"].includes(to.unit.system);
+  };
+
+  // A Unit plus its prefix: mm and km are both the metre, at other factors.
+  const key = (r) => `${r.unit.id} ${r.factor}`;
+  const seen = new Set([key(from)]);
+  const temperature = from.unit.dimension === "temperature";
+  // Cleaned, so 99999.99999999999 Pa counts as the 100000 it really is.
+  const value = (to) => clean(temperature && !delta ? convertLevel(amount, from, to) : convertDifference(amount, from, to));
+
+  const candidates = groups.map((texts) => {
+    const list = [];
+    for (const text of texts) {
+      const readings = readUnit(text).filter((r) => r.unit.dimension === from.unit.dimension);
+      const to = readings.find((r) => r.unit.system && r.unit.system === from.unit.system) ?? readings[0];
+      if (!to || seen.has(key(to)) || !offered(to)) continue;
+      seen.add(key(to));
+      list.push({ from, to, label: text, value: value(to) });
+    }
+    // Temperatures keep their order (°C, K); everything else nearest 1 first.
+    return temperature ? list : list.sort((a, b) => distanceFromOne(a.value) - distanceFromOne(b.value));
+  });
+
+  // Temperatures are always readable: −40 °F is as useful as 300 K.
+  const readable = (c) => temperature || isReadable(c.value);
+  const [first, second] = candidates.map((list) => list.filter(readable));
+
+  if (first.length + second.length === 0) {
+    // Nothing readable (`1 ly`): the few nearest, so there's still an answer.
+    return candidates
+      .flat()
+      .sort((a, b) => distanceFromReadable(a.value) - distanceFromReadable(b.value))
+      .slice(0, FALLBACK_COUNT);
+  }
+
+  // The Region's group gets half the quota, or more if the other has fewer.
+  const fromFirst = Math.min(first.length, Math.max(Math.ceil(quota / 2), quota - second.length));
+  const fromSecond = Math.min(second.length, quota - fromFirst);
+  return [...first.slice(0, fromFirst), ...second.slice(0, fromSecond)];
 }
