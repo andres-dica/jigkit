@@ -234,7 +234,8 @@ function inFeetInches(result) {
     copy,
     copyWithUnit: copy,
     copyFull: full,
-    working: `${result.working} ${approximate ? "≈" : "="} ${copy}`,
+    // From inches, skip the "= 18.375 in" step: it only repeats the source.
+    working: `${result.from === "inch" ? result.working.replace(/ [=≈] [^=≈]*$/, "") : result.working} ${approximate ? "≈" : "="} ${copy}`,
   });
   delete r.fraction;
   return r;
@@ -343,6 +344,7 @@ function answerWithoutTarget(q, region) {
     const pairs = targetsFor(from, amount, delta, region, quota);
     const converted = toResults(pairs, Object.assign({}, q, { levelOnly: true }));
     if (from.unit.dimension === "length") addFeetInches(converted, from, q);
+    if (from.unit.id === "inch") addInchesBack(converted, from, q);
     results.push(...converted);
   }
   return results;
@@ -364,6 +366,15 @@ function addFeetInches(results, from, q) {
   const [inInches] = toResults([{ from, to: INCH, label: "in" }], q);
   const at = results.findIndex((r) => r.to === "foot" || r.to === "inch");
   results.splice(at === -1 ? results.length : at, 0, inFeetInches(inInches));
+}
+
+// Inches typed alone come back first as inches, in the other form: 3/8"
+// shows 0.375 in, and 0.375 in shows its fraction bracket (= 3/8"). The
+// source Unit is otherwise never a target, so without this neither appears.
+// Whole inches (2") have no other form, so they get none.
+function addInchesBack(results, from, q) {
+  const [inInches] = toResults([{ from, to: from, label: "in" }], q);
+  if (inInches.fraction) results.unshift(inInches);
 }
 
 function targetsFor(from, amount, delta, region, quota) {

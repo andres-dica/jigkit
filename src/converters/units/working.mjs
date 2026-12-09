@@ -49,6 +49,9 @@ export function working({ from, to, amountText, sourceText, fromLabel, toLabel, 
 
   if (level) return `${temperatureLevel(from, to, source, notation)} ${answer}`;
 
+  // The same Unit, only rewritten (3/8 in = 0.375 in): no "× 1 in/in".
+  if (from.unit === to.unit && from.factor === to.factor) return `${source} ${answer}`;
+
   // Inverse Units: mpg = 235.215… ÷ L/100 km, and back.
   if (from.inverse !== to.inverse) {
     const k = from.inverse ? from.factor / to.factor : to.factor / from.factor;

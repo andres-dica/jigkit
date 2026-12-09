@@ -21,7 +21,7 @@ Units only for now; Chemistry and display Resolution Converters are planned.
 - **Every reading, never a silent guess.** `ton`, `gal`, `cup`, `mpg`, `GB`, `hp` and `10 °C to °F` mean more than one thing, so Jigkit shows each reading, labelled ([ADR 0002](docs/adr/0002-ambiguous-queries-show-every-reading.md)). Your Region (US, UK or metric) decides which comes first.
 - **Exact stays exact.** Up to 10 significant figures is shown in full (`453.59237 g`); longer results are rounded to 6 and marked `≈`.
 - **Working** under every Result: the one-line calculation, with the factor written exactly where possible.
-- **Fractions and feet-inches** in and out: `3/8`, `1 3/8`, `1-3/8`, `⅜`, `5'6"`, `5 ft 6 in`, `to ft-in`, and fraction brackets for inch answers (`between 25/64" and 13/32"`).
+- **Fractions and feet-inches** in and out: `3/8`, `1 3/8`, `1-3/8`, `⅜`, `5'6"`, `5 ft 6 in`, `to ft-in`, and fraction brackets for inch answers (`between 25/64" and 13/32"`). Inches typed alone show the other form first: `3/8"` → `0.375 in`, `0.375 in` → `= 3/8"`.
 - **No target needed:** `5 ft` gives 5–8 readable conversions.
 - **Scopes:** `u: …` restricts a Query to the Units Converter.
 
