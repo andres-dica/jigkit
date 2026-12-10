@@ -1,0 +1,125 @@
+# Jigkit
+
+A keyboard-first converter for the [Omarchy](https://omarchy.org/) shell, for makers, engineers and scientists. Press **Super+Ctrl+U**, type a Query, copy the answer.
+
+```
+1 3/8 in to mm        34.925 mm            1 3/8 in × 25.4 mm/in = 34.925 mm
+5'6" to cm            167.64 cm
+170 cm to ft-in       ≈ 5' 6 59/64"        then 5.57743 ft, 66.9291 in
+212 °F to °C          100 °C (level)       (212 °F − 32) × 5/9 = 100 °C
+1 gal to L            3.785411784 L        us gallon, then imperial gallon
+500 GB to GiB         ≈ 465.661 GiB        decimal GB first, then binary
+30 mpg to L/100km     ≈ 7.84049 L/100km    235.215… ÷ 30 mpg
+5 ft                  the everyday conversions of 5 ft
+```
+
+Units only for now; Chemistry and display Resolution Converters are planned.
+
+## What it does
+
+- **Units**: length, mass, temperature, area, volume, cooking, time, speed, acceleration, force, pressure, energy, power, torque, density, angle, frequency, data size and rate, fuel economy, and electrical units, with SI prefixes.
+- **Every reading, never a silent guess.** `ton`, `gal`, `cup`, `mpg`, `GB`, `hp` and `10 °C to °F` mean more than one thing, so Jigkit shows each reading, labelled ([ADR 0002](docs/adr/0002-ambiguous-queries-show-every-reading.md)). Your Region (US, UK or metric) decides which comes first.
+- **Exact stays exact.** Up to 10 significant figures is shown in full (`453.59237 g`); longer results are rounded to 6 and marked `≈`.
+- **Working** under every Result: the one-line calculation, with the factor written exactly where possible.
+- **Fractions and feet-inches** in and out: `3/8`, `1 3/8`, `1-3/8`, `⅜`, `5'6"`, `5 ft 6 in`, `to ft-in`, and fraction brackets for inch answers (`between 25/64" and 13/32"`). Inches typed alone show the other form first: `3/8"` → `0.375 in`, `0.375 in` → `= 3/8"`.
+- **No target needed:** `5 ft` gives 5–8 readable conversions.
+- **Scopes:** `u: …` restricts a Query to the Units Converter.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| `↑` `↓` | Choose a Result |
+| `Enter` | Copy the number, as shown, and close |
+| `Shift+Enter` | Copy the number with its unit |
+| `Ctrl+Shift+Enter` | Copy the full-precision number |
+| `Tab` | Cycle Notation: auto, decimal, scientific, engineering |
+| `Ctrl+R` | Cycle Region: US, UK, metric (remembered) |
+| `Esc` | Clear the Query, then close |
+
+Copies use `e` for exponents (`3.93701e-8`), so they paste into spreadsheets, Python and CAD fields. The first Region comes from your locale (`LC_MEASUREMENT`, else `LANG`).
+
+## Install
+
+Jigkit is an Omarchy shell plugin: the repository itself is the plugin folder.
+
+```bash
+git clone https://github.com/andres-dica/jigkit.git ~/Projects/jigkit
+ln -s ~/Projects/jigkit ~/.config/omarchy/plugins/io.github.andres-dica.jigkit
+omarchy-shell shell rescanPlugins
+omarchy plugin enable io.github.andres-dica.jigkit
+```
+
+Add the hotkey to `~/.config/hypr/bindings.lua`:
+
+```lua
+o.bind("SUPER + CTRL + U", "Jigkit converter", { panel = "io.github.andres-dica.jigkit" })
+hl.layer_rule({ match = { namespace = "^jigkit$" }, no_anim = true, animation = "none" })
+```
+
+Optionally, put the launcher icon on the bar:
+
+```bash
+omarchy bar put io.github.andres-dica.jigkit --section right
+```
+
+`omarchy-shell shell toggle io.github.andres-dica.jigkit` opens it from a terminal.
+
+### Removing it
+
+```bash
+omarchy plugin disable io.github.andres-dica.jigkit
+rm ~/.config/omarchy/plugins/io.github.andres-dica.jigkit
+rm -r ~/.local/state/jigkit                         # the remembered Region
+```
+
+Then delete the two lines from `bindings.lua`, and, if you put the icon on the bar, its `io.github.andres-dica.jigkit` entry from the `bar` layout in `~/.config/omarchy/shell.json`.
+
+## Development
+
+```bash
+npm test
+```
+
+Tests use Node's built-in runner; there are no dependencies. `test/qml-engine.test.mjs` also runs the engine inside `qml6` (from `qt6-declarative`) and checks it gives exactly the Results Node does; it is skipped where `qml6` isn't installed.
+
+**After changing anything under `src/`, run `omarchy restart shell`.** The shell keeps imported JavaScript modules for the life of its process: saving a QML file reloads the plugin, and so does `omarchy-shell shell reloadPlugins`, but neither picks up engine changes. The overlay will quietly run the old engine until the shell restarts.
+
+### The engine runs in two JavaScript engines
+
+The same `.mjs` files run in Node (tests) and in the shell's Qt 6.12 JavaScript engine (the overlay), which lags behind Node:
+
+- no object spread (`{ ...a }`): build objects up, or use `Object.assign`
+- no `Array.prototype.flatMap` or `flat`: use `[].concat(...lists)`
+- `Array.prototype.sort` isn't stable: use `stableSort` in `src/converters/units/index.mjs`
+- module-level values must be plain data: an object built at load time from another module's data made the garbage collector segfault, which takes the whole shell down
+
+The QML parity test catches all four.
+
+### Layout
+
+```
+manifest.json                 the plugin manifest
+shell/Overlay.qml             the overlay: draws Results, maps keys
+shell/BarWidget.qml           the bar launcher
+shell/i18n/en.json            the overlay's strings
+src/engine/answer.mjs         entry point: answer(query, options), Scopes
+src/engine/format.mjs         Notation, exactness, fraction brackets, feet-inches
+src/engine/amount.mjs         amounts: decimals and fractions
+src/engine/region.mjs         the starting Region from the locale
+src/converters/units/         the Units Converter
+  units.mjs                   every Dimension and Unit: pure data
+  index.mjs                   reading Queries, ranking, converting
+  working.mjs                 the one-line Working
+src/overlay/view.mjs          the overlay's logic, testable in Node
+GLOSSARY.md                   the project's terms (Query, Result, Region…)
+docs/adr/                     decisions and why
+```
+
+### Adding a Unit
+
+Units are data. Add an entry to `src/converters/units/units.mjs`; the comment at the top of that file explains each field. Run `npm test`: `test/units-data.test.mjs` checks every entry's shape and catches clashing symbols, including ones made with SI prefixes. Add a conversion test beside the others in `test/`.
+
+## License
+
+MIT

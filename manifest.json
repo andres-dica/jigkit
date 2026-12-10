@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.andres-dica.jigkit",
+  "name": "Jigkit",
+  "version": "0.1.0",
+  "author": "Andres Diaz-Cano",
+  "license": "MIT",
+  "description": "Keyboard-first converter for makers, engineers and scientists: units now, chemistry and display resolution next.",
+  "kinds": ["overlay", "bar-widget"],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "shell/Overlay.qml",
+    "barWidget": "shell/BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Jigkit",
+    "description": "Opens the Jigkit converter",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
