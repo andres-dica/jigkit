@@ -41,16 +41,20 @@ const distinct = (values) => new Set(values).size;
  *   temperature  "level" or "difference" when both are shown, else ""
  * The unit column already tells targets apart when they differ (`5 ft`),
  * so the target is named only when they all share one typed unit (`qt`).
+ * A Result that carries its own reading (hardness: which table answered)
+ * shows it when the Results don't all share it.
  */
 export function rows(results) {
   const severalSources = distinct(results.map((r) => r.from)) > 1;
   const sameUnitColumn = distinct(results.map((r) => r.unit)) === 1;
   const severalTargets = sameUnitColumn && distinct(results.map((r) => r.to)) > 1;
   const bothKinds = distinct(results.map((r) => r.temperature).filter(Boolean)) > 1;
+  const severalReadings = distinct(results.map((r) => r.reading).filter(Boolean)) > 1;
 
   return results.map((result) => {
     let reading = "";
-    if (severalSources && severalTargets) reading = `${result.fromName} → ${result.toName}`;
+    if (severalReadings && result.reading) reading = result.reading;
+    else if (severalSources && severalTargets) reading = `${result.fromName} → ${result.toName}`;
     else if (severalSources) reading = result.fromName;
     else if (severalTargets) reading = result.toName;
     return { result, reading, temperature: bothKinds ? result.temperature : "" };
