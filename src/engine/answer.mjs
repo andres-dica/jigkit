@@ -19,8 +19,11 @@
 
 import * as units from "../converters/units/index.mjs";
 import * as hardness from "../converters/hardness/index.mjs";
+import * as resolution from "../converters/resolution/index.mjs";
 
-const CONVERTERS = [units, hardness];
+// Order is ranking across Converters: `4K` is 4 kelvin before it is a
+// Resolution name (user decision, 2026-12-10).
+const CONVERTERS = [units, hardness, resolution];
 
 // A Scope: letters, then a colon, at the very start ("chem: co", "U:5 ft").
 // Only letters, so "16:9" and "12:30" are never mistaken for one.
