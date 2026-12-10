@@ -11,9 +11,12 @@ A keyboard-first converter for the [Omarchy](https://omarchy.org/) shell, for ma
 500 GB to GiB         ≈ 465.661 GiB        decimal GB first, then binary
 30 mpg to L/100km     ≈ 7.84049 L/100km    235.215… ÷ 30 mpg
 5 ft                  the everyday conversions of 5 ft
+45 HRC to HB          ≈ 421 HB             steel · ASTM E140, then ISO 18265
+2560x1440 27"         ≈ 108.786 ppi        then pixel pitch and screen size
+2560x1440 at 1.25x    2048 × 1152          the Logical resolution
 ```
 
-Units only for now; Chemistry and display Resolution Converters are planned.
+A Chemistry Converter is planned.
 
 ## What it does
 
@@ -23,8 +26,9 @@ Units only for now; Chemistry and display Resolution Converters are planned.
 - **Working** under every Result: the one-line calculation, with the factor written exactly where possible.
 - **Fractions and feet-inches** in and out: `3/8`, `1 3/8`, `1-3/8`, `⅜`, `5'6"`, `5 ft 6 in`, `to ft-in`, and fraction brackets for inch answers (`between 25/64" and 13/32"`). Inches typed alone show the other form first: `3/8"` → `0.375 in`, `0.375 in` → `= 3/8"`.
 - **Hardness**: `45 HRC to HB`, `HRC 45`, `450 HV`, `70 Shore A to D`. Vickers, Brinell, Knoop, Rockwell (A–K, superficial N and T) for steel, from ASTM E140 and ISO 18265; Shore 00, 0, A, D and IRHD for rubber. Hardness converts through measured tables, so every Result is approximate (`≈`), holds only inside its table's range, and is labelled with the table that gave it ([ADR 0003](docs/adr/0003-hardness-is-its-own-converter.md)).
+- **Resolution**: `2560x1440` or `4K` gives the name, aspect ratio and megapixels (`4K` shows UHD and DCI); add a diagonal (`27"`, `68.6 cm`) for Pixel density, pixel pitch and screen size; `at 300 dpi` for the print size, or `8x10 in at 300 dpi` for the pixels a print needs; `at 1.25x` or `at 125%` for the Logical resolution under a Scale factor. `4K` alone is also 4 kelvin, which comes first.
 - **No target needed:** `5 ft` gives every readable conversion, `45 HRC` every other hardness scale.
-- **Scopes:** `u: …` restricts a Query to the Units Converter, `hardness: …` (or `hard: …`) to the Hardness Converter.
+- **Scopes:** `u: …` restricts a Query to the Units Converter, `hardness: …` (or `hard: …`) to the Hardness Converter, `res: …` (or `resolution: …`) to the Resolution Converter.
 
 ## Keys
 
@@ -66,12 +70,26 @@ omarchy bar put io.github.andres-dica.jigkit --section right
 
 `omarchy-shell shell toggle io.github.andres-dica.jigkit` opens it from a terminal.
 
+### Work around a Qt 6.12 crash
+
+Qt 6.12's incremental garbage collector can corrupt its heap while running Jigkit's engine and segfault, which takes the whole Omarchy shell down (the crash is in `QV4::MarkStack::drain`). Collecting in one go avoids it. Set that for the desktop session, then log out and back in:
+
+```bash
+cat > ~/.config/uwsm/env.d/60-jigkit-qt-gc <<'END'
+# Jigkit: avoid Qt 6.12's incremental GC crash. Remove this file to undo.
+export QV4_GC_TIMELIMIT=0
+END
+```
+
+Every Qt app in the session collects in one go then; the pauses are too short to notice.
+
 ### Removing it
 
 ```bash
 omarchy plugin disable io.github.andres-dica.jigkit
 rm ~/.config/omarchy/plugins/io.github.andres-dica.jigkit
 rm -r ~/.local/state/jigkit                         # the remembered Region
+rm ~/.config/uwsm/env.d/60-jigkit-qt-gc             # the Qt workaround, at next login
 ```
 
 Then delete the two lines from `bindings.lua`, and, if you put the icon on the bar, its `io.github.andres-dica.jigkit` entry from the `bar` layout in `~/.config/omarchy/shell.json`.
@@ -93,9 +111,9 @@ The same `.mjs` files run in Node (tests) and in the shell's Qt 6.12 JavaScript 
 - no object spread (`{ ...a }`): build objects up, or use `Object.assign`
 - no `Array.prototype.flatMap` or `flat`: use `[].concat(...lists)`
 - `Array.prototype.sort` isn't stable: use `stableSort` in `src/converters/units/index.mjs`
-- keep module-level objects small: the garbage collector can free an imported module's module-level objects while they're in use and segfault, which takes the whole shell down. An object built at load time from another module's data did it, and so did the hardness tables as plain module-level arrays. Large data is handed out by a function (`src/converters/hardness/scales.mjs`) and built once per Query
+- its incremental garbage collector segfaults on this engine (see Install); the parity test runs with `QV4_GC_TIMELIMIT=0`, and once more with the default collector as a `todo` that reports the Qt bug without failing `npm test`. Data files hand out their data from functions, which made the crash rarer before its cause was found; keep doing it
 
-The QML parity test catches all four: it collects garbage after every Query.
+The QML parity test catches the first three, and shows whether the Qt bug is still there: it collects garbage after every Query.
 
 ### Layout
 
@@ -115,6 +133,9 @@ src/converters/units/         the Units Converter
 src/converters/hardness/      the Hardness Converter
   scales.mjs                  every hardness scale and table: pure data
   index.mjs                   reading Queries, reading tables between rows
+src/converters/resolution/    the Resolution Converter
+  names.mjs                   Resolution names: pure data
+  index.mjs                   names, Pixel density, Print density, Scale factor
 src/overlay/view.mjs          the overlay's logic, testable in Node
 GLOSSARY.md                   the project's terms (Query, Result, Region…)
 docs/adr/                     decisions and why
