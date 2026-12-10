@@ -27,6 +27,7 @@ const QUERIES = [
   ["1 3/8 in to mm"], ["1-3/8 in to mm"], ["⅜ in to mm"], ["1/0 in to mm"], ["3/4 us teaspoon"],
   ["45 HRC to HB"], ["45 HRC"], ["HRC 45 to HV"], ["hardness: 100 HRB to HV"], ["450 HV"], ["10 HRC to HV"],
   ["45.5 HRC to HV", { notation: "scientific" }],
+  ["70 Shore A to D"], ["70 Shore A"], ["Shore D 50 to Shore A"],
 ];
 
 const qml6 = spawnSync("qml6", ["--version"]).error ? null : "qml6";

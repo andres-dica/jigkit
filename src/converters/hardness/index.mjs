@@ -149,6 +149,8 @@ export function answer(query, { notation = "auto" } = {}) {
     const others = scaleList.filter((s) => s.id !== q.from.id);
     return [].concat(...others.map((to) => convert(q, to, tableList, notation)));
   }
-  const to = readScale(q.toText, scaleList);
+  // After a Shore scale the target may be just its letter: 70 Shore A to D.
+  let to = readScale(q.toText, scaleList);
+  if (!to && q.from.id.indexOf("Shore ") === 0) to = readScale(`Shore ${q.toText}`, scaleList);
   return to ? convert(q, to, tableList, notation) : [];
 }
