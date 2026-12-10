@@ -22,8 +22,9 @@ Units only for now; Chemistry and display Resolution Converters are planned.
 - **Exact stays exact.** Up to 10 significant figures is shown in full (`453.59237 g`); longer results are rounded to 6 and marked `≈`.
 - **Working** under every Result: the one-line calculation, with the factor written exactly where possible.
 - **Fractions and feet-inches** in and out: `3/8`, `1 3/8`, `1-3/8`, `⅜`, `5'6"`, `5 ft 6 in`, `to ft-in`, and fraction brackets for inch answers (`between 25/64" and 13/32"`). Inches typed alone show the other form first: `3/8"` → `0.375 in`, `0.375 in` → `= 3/8"`.
-- **No target needed:** `5 ft` gives 5–8 readable conversions.
-- **Scopes:** `u: …` restricts a Query to the Units Converter.
+- **Hardness**: `45 HRC to HB`, `HRC 45`, `450 HV`, `70 Shore A to D`. Vickers, Brinell, Knoop, Rockwell (A–K, superficial N and T) for steel, from ASTM E140 and ISO 18265; Shore 00, 0, A, D and IRHD for rubber. Hardness converts through measured tables, so every Result is approximate (`≈`), holds only inside its table's range, and is labelled with the table that gave it ([ADR 0003](docs/adr/0003-hardness-is-its-own-converter.md)).
+- **No target needed:** `5 ft` gives every readable conversion, `45 HRC` every other hardness scale.
+- **Scopes:** `u: …` restricts a Query to the Units Converter, `hardness: …` (or `hard: …`) to the Hardness Converter.
 
 ## Keys
 
@@ -92,9 +93,9 @@ The same `.mjs` files run in Node (tests) and in the shell's Qt 6.12 JavaScript 
 - no object spread (`{ ...a }`): build objects up, or use `Object.assign`
 - no `Array.prototype.flatMap` or `flat`: use `[].concat(...lists)`
 - `Array.prototype.sort` isn't stable: use `stableSort` in `src/converters/units/index.mjs`
-- module-level values must be plain data: an object built at load time from another module's data made the garbage collector segfault, which takes the whole shell down
+- keep module-level objects small: the garbage collector can free an imported module's module-level objects while they're in use and segfault, which takes the whole shell down. An object built at load time from another module's data did it, and so did the hardness tables as plain module-level arrays. Large data is handed out by a function (`src/converters/hardness/scales.mjs`) and built once per Query
 
-The QML parity test catches all four.
+The QML parity test catches all four: it collects garbage after every Query.
 
 ### Layout
 
@@ -111,6 +112,9 @@ src/converters/units/         the Units Converter
   units.mjs                   every Dimension and Unit: pure data
   index.mjs                   reading Queries, ranking, converting
   working.mjs                 the one-line Working
+src/converters/hardness/      the Hardness Converter
+  scales.mjs                  every hardness scale and table: pure data
+  index.mjs                   reading Queries, reading tables between rows
 src/overlay/view.mjs          the overlay's logic, testable in Node
 GLOSSARY.md                   the project's terms (Query, Result, Region…)
 docs/adr/                     decisions and why
@@ -119,6 +123,10 @@ docs/adr/                     decisions and why
 ### Adding a Unit
 
 Units are data. Add an entry to `src/converters/units/units.mjs`; the comment at the top of that file explains each field. Run `npm test`: `test/units-data.test.mjs` checks every entry's shape and catches clashing symbols, including ones made with SI prefixes. Add a conversion test beside the others in `test/`.
+
+### Adding a hardness table
+
+Tables are data too: add one to `tables()` in `src/converters/hardness/scales.mjs`, with its material, its source standard, and a comment saying where the numbers were copied from. `test/hardness-data.test.mjs` checks that every column rises with the first, which catches typos in published copies; blank a cell that fails (`null`) with a note rather than guessing it.
 
 ## License
 

@@ -2,7 +2,7 @@
 // engine (Qt 6.12), which lags Node: no object spread, no flatMap, an
 // unstable Array.sort, and a garbage collector that segfaulted (taking
 // the whole shell with it) once a module-level object held another
-// module's data. Enough Queries run here for a collection to happen. This loads the engine in `qml6` and checks it gives
+// module's data. It collects garbage after every Query here. This loads the engine in `qml6` and checks it gives
 // exactly the Results Node does. Skipped where qml6 isn't installed.
 
 import { test } from "node:test";
@@ -25,6 +25,9 @@ const QUERIES = [
   ["1 kg"], ["5 ft"], ["170 cm"], ["170 cm", { region: "us" }], ["5'6\" to cm"], ["5'6\""],
   ["170 cm to ft-in"], ["3/4\" to mm"], ["30' to deg"], ["5 ft 6 in to cm"],
   ["1 3/8 in to mm"], ["1-3/8 in to mm"], ["⅜ in to mm"], ["1/0 in to mm"], ["3/4 us teaspoon"],
+  ["45 HRC to HB"], ["45 HRC"], ["HRC 45 to HV"], ["hardness: 100 HRB to HV"], ["450 HV"], ["10 HRC to HV"],
+  ["45.5 HRC to HV", { notation: "scientific" }],
+  ["70 Shore A to D"], ["70 Shore A"], ["Shore D 50 to Shore A"],
 ];
 
 const qml6 = spawnSync("qml6", ["--version"]).error ? null : "qml6";
@@ -43,6 +46,9 @@ Window {
     for (const [query, options] of queries) {
       try { console.log("RESULT " + JSON.stringify(Engine.answer(query, options || {}))) }
       catch (e) { console.log("RESULT " + JSON.stringify({ error: String(e) })) }
+      // A collection after every Query, not only when memory runs short:
+      // freed-while-in-use data then crashes here every time, not by luck.
+      gc()
     }
     Qt.quit()
   }

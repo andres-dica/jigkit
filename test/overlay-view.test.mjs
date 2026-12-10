@@ -30,6 +30,12 @@ test("without a target the unit column already differs, so only sources are labe
   assert.ok(rows(answer("1 gal", { region: "us" })).some((r) => r.reading === "imperial gallon"));
 });
 
+test("hardness Results are labelled with the table that answered, when there are several", () => {
+  assert.deepEqual(rows(answer("45 HRC to HB")).map((r) => r.reading), ["steel · ASTM E140", "steel · ISO 18265"]);
+  // Only ISO 18265 reads 100 HRB in HB: one table, so no label.
+  assert.deepEqual(rows(answer("100 HRB to HB")).map((r) => r.reading), [""]);
+});
+
 test("temperatures say level or difference only when both are shown", () => {
   assert.deepEqual(rows(answer("212 °F to °C")).map((r) => r.temperature), ["level", "difference"]);
   assert.deepEqual(rows(answer("Δ10 °C to °F")).map((r) => r.temperature), [""]);

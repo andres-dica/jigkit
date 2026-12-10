@@ -18,8 +18,9 @@
 // Numbers are written by format.mjs, so every Converter looks the same.
 
 import * as units from "../converters/units/index.mjs";
+import * as hardness from "../converters/hardness/index.mjs";
 
-const CONVERTERS = [units];
+const CONVERTERS = [units, hardness];
 
 // A Scope: letters, then a colon, at the very start ("chem: co", "U:5 ft").
 // Only letters, so "16:9" and "12:30" are never mistaken for one.

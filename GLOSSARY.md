@@ -64,6 +64,16 @@ _Avoid_: Rounding, nearest size
 A power-of-ten multiplier attached to a **Unit** (µ, m, k, M, G).
 _Avoid_: Prefix on its own, multiplier, scale
 
+### Hardness
+
+**Hardness scale**:
+One way of testing how hard a material is (Rockwell C, Vickers, Brinell, Shore A, Mohs), named by the tester's indenter and load; scales relate only through **Hardness tables**, never by a factor.
+_Avoid_: Unit (hardness is not a **Dimension**), hardness unit, grade
+
+**Hardness table**:
+Published, measured values that match several **Hardness scales** for one material, from one source (ASTM E140, ISO 18265); conversions read between its rows and hold only inside its range.
+_Avoid_: Conversion factor, formula, chart (except when naming a manufacturer's chart as a source)
+
 ### Chemistry
 
 **Formula**:
