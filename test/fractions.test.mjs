@@ -103,6 +103,20 @@ test("the conversions still follow the inch row", () => {
   assert.ok(results.some((r) => r.unit === "mm" && r.value === 9.525));
 });
 
+// Inches typed alone are mostly hardware and shop sizes, read in mm. The
+// overlay shows only the first few rows, so mm can't wait behind ft and yd.
+test("mm comes right after the inch row, in every Region", () => {
+  for (const region of ["us", "uk", "metric"]) {
+    for (const query of ['3/8"', "3/8 in", "0.375 in"]) {
+      const results = answer(query, { region });
+      assert.equal(results[1]?.unit, "mm", `${query} (${region})`);
+      assert.equal(results[1].value, 9.525);
+    }
+    // Whole inches have no inch row, so mm leads.
+    assert.equal(answer("2 in", { region })[0]?.unit, "mm", `2 in (${region})`);
+  }
+});
+
 test("long inches get both the fraction and feet-inches", () => {
   const results = answer("18.375 in", { region: "us" });
   assert.deepEqual(results[0].fraction, { exact: "18 3/8" });

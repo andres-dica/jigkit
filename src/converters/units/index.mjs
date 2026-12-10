@@ -302,10 +302,8 @@ function toResults(pairs, { amount, amountText, sourceText, fromText, delta, not
 
 // ─── Queries without a target ───────────────────────────────────────────────
 
-const MAX_RESULTS = 8;
 const READABLE_MIN = 0.01;
 const READABLE_MAX = 100_000;
-const FALLBACK_COUNT = 3;
 const REGIONAL = new Set(["us", "imperial", "australian", "japanese"]);
 // Which customary systems a Region is offered when the source has none.
 const CUSTOMARY_FOR = { us: ["us"], uk: ["imperial"], metric: ["us", "imperial"] };
@@ -326,7 +324,7 @@ function distanceFromReadable(value) {
 /**
  * `5 ft`: each reading of the Unit, converted to COMMON_TARGETS. The
  * Region's group first (customary for us/uk, metric otherwise), each group
- * sorted nearest-1-first, readable answers only, at most 8 in all.
+ * sorted nearest-1-first, every readable answer: no cap on how many.
  */
 function answerWithoutTarget(q, region) {
   const { amount, delta, fromText } = q;
@@ -337,11 +335,9 @@ function answerWithoutTarget(q, region) {
   );
   if (sources.length === 0) return [];
 
-  // Ambiguous sources share the 8, but each gets at least 3.
-  const quota = Math.max(FALLBACK_COUNT, Math.floor(MAX_RESULTS / sources.length));
   const results = [];
   for (const from of sources) {
-    const pairs = targetsFor(from, amount, delta, region, quota);
+    const pairs = targetsFor(from, amount, delta, region);
     const converted = toResults(pairs, Object.assign({}, q, { levelOnly: true }));
     if (from.unit.dimension === "length") addFeetInches(converted, from, q);
     if (from.unit.id === "inch") addInchesBack(converted, from, q);
@@ -373,11 +369,15 @@ function addFeetInches(results, from, q) {
 // source Unit is otherwise never a target, so without this neither appears.
 // Whole inches (2") have no other form, so they get none.
 function addInchesBack(results, from, q) {
+  // Inches alone are mostly hardware and shop sizes, read in mm: mm leads
+  // the conversions in every Region, so it is never scrolled out of sight.
+  const mm = results.findIndex((r) => r.unit === "mm");
+  if (mm > 0) results.unshift(...results.splice(mm, 1));
   const [inInches] = toResults([{ from, to: from, label: "in" }], q);
   if (inInches.fraction) results.unshift(inInches);
 }
 
-function targetsFor(from, amount, delta, region, quota) {
+function targetsFor(from, amount, delta, region) {
   const { metric = [], customary = [], shared = [] } = COMMON_TARGETS[from.unit.dimension];
   const metricFirst = region !== "us" && region !== "uk";
   const groups = metricFirst ? [[...metric, ...shared], customary] : [[...customary, ...shared], metric];
@@ -415,14 +415,10 @@ function targetsFor(from, amount, delta, region, quota) {
   const [first, second] = candidates.map((list) => list.filter(readable));
 
   if (first.length + second.length === 0) {
-    // Nothing readable (`1 ly`): the few nearest, so there's still an answer.
+    // Nothing readable (`1 ly`): all of them, nearest the range first.
     // [].concat, not .flat(): Qt 6.12's engine lacks it.
-    return stableSort([].concat(...candidates), (a, b) => distanceFromReadable(a.value) - distanceFromReadable(b.value))
-      .slice(0, FALLBACK_COUNT);
+    return stableSort([].concat(...candidates), (a, b) => distanceFromReadable(a.value) - distanceFromReadable(b.value));
   }
 
-  // The Region's group gets half the quota, or more if the other has fewer.
-  const fromFirst = Math.min(first.length, Math.max(Math.ceil(quota / 2), quota - second.length));
-  const fromSecond = Math.min(second.length, quota - fromFirst);
-  return [...first.slice(0, fromFirst), ...second.slice(0, fromSecond)];
+  return first.concat(second);
 }

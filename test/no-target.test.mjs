@@ -1,8 +1,9 @@
 // Queries without a target (`5 ft`): convert to a hand-picked list of
 // everyday Units for the Dimension (COMMON_TARGETS in units.mjs), keeping
-// only readable answers (0.01 to 100,000), never the Unit typed, at most 8.
+// only readable answers (0.01 to 100,000), never the Unit typed, and every
+// one of them: no cap on how many.
 // The Region's group (metric, or US/UK customary) comes first; within a
-// group, answers nearest 1 come first. Nothing readable? The 3 nearest.
+// group, answers nearest 1 come first. Nothing readable? All of them, nearest first.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -28,11 +29,21 @@ test("the values and copies are those of normal Results", () => {
   assert.equal(yd.to, "yard");
 });
 
-test("never more than 8, never the Unit typed", () => {
+test("every readable target, never the Unit typed", () => {
   const results = answer("1 m");
-  assert.ok(results.length <= 8, String(results.length));
+  assert.deepEqual(results.map((r) => r.unit).sort(), ["", "cm", "ft", "in", "mm", "thou", "yd"].sort()); // "" is 3' 3 3/8"
   assert.ok(!results.some((r) => r.unit === "m")); // cm and mm are fine
   assert.deepEqual(units("100 kPa").filter((u) => u === "Pa"), []); // 100000 is past the range
+});
+
+test("an ambiguous unit lists every readable target for each reading", () => {
+  const results = answer('3/8"', { region: "us" });
+  const inch = results.filter((r) => r.from === "inch").map((r) => r.unit);
+  assert.deepEqual(inch, ["in", "mm", "ft", "yd", "thou", "cm", "µm"]);
+  // No angle is readable for 3/8 arcsec: all of them, nearest first.
+  const arcsec = results.filter((r) => r.from === "arcsecond").map((r) => r.unit);
+  assert.deepEqual(arcsec.slice(0, 3), ["arcmin", "mrad", "grad"]);
+  assert.equal(arcsec.length, 6); // then °, rad, turn
 });
 
 test("1 gal: each reading converts within its own system", () => {
@@ -56,10 +67,10 @@ test("temperatures convert as levels, and Δ as differences", () => {
   assert.deepEqual(answer("Δ10 °C", { region: "us" }).map((r) => r.value), [18, 10]);
 });
 
-test("nothing readable: the 3 nearest anyway", () => {
+test("nothing readable: all of them anyway, nearest first", () => {
   const results = answer("1 ly");
-  assert.equal(results.length, 3);
-  assert.deepEqual(results.map((r) => r.unit), ["mi", "km", "m"]);
+  assert.deepEqual(results.map((r) => r.unit).slice(0, 3), ["mi", "km", "m"]);
+  assert.ok(results.length > 3, String(results.length));
 });
 
 test("1 GB: GiB first, and each reading lists a Unit once", () => {
